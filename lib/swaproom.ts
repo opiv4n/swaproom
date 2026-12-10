@@ -3,6 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 export const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || "http://localhost:54321",
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "missing-key",
+  // No accounts in this app: skip session setup so the first query never waits on it.
+  { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
 );
 
 export type Archetype = "builder" | "founder" | "designer" | "ai";

@@ -93,6 +93,7 @@ export default function CardStack({
   onSwap,
   big,
   delay,
+  vertical,
 }: {
   card: Card;
   roomName: string;
@@ -101,6 +102,7 @@ export default function CardStack({
   onSwap?: (c: Card) => void;
   big?: boolean;
   delay?: number;
+  vertical?: boolean;
 }) {
   const [links, setLinks] = useState<LinkCard[]>([]);
   const [styles, setStyles] = useState<Record<string, string>>(card.slide_styles ?? {});
@@ -127,6 +129,16 @@ export default function CardStack({
   const slides = slidesFor(card, links);
   const total = slides.length + 1;
 
+  if (vertical)
+    return (
+      <div className="card-stack space-y-4">
+        <BuilderCard card={card} roomName={roomName} isMine={isMine} swapped={swapped} onSwap={onSwap} big={big} delay={delay} />
+        {slides.map((s) => (
+          <LinkSlide key={s.key} s={s} name={card.name} style={styles[s.key] ?? "brand"} />
+        ))}
+      </div>
+    );
+
   return (
     <div className="card-stack relative">
       <div
@@ -135,13 +147,13 @@ export default function CardStack({
           const el = e.currentTarget;
           setI(Math.round(el.scrollLeft / el.clientWidth));
         }}
-        className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+        className="stack-rail flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
       >
-        <div className="w-full shrink-0 snap-center">
+        <div className="w-full shrink-0 snap-center snap-always">
           <BuilderCard card={card} roomName={roomName} isMine={isMine} swapped={swapped} onSwap={onSwap} big={big} delay={delay} />
         </div>
         {slides.map((s) => (
-          <div key={s.key} className="w-full shrink-0 snap-center px-[2px]">
+          <div key={s.key} className="w-full shrink-0 snap-center snap-always px-[2px]">
             <LinkSlide s={s} name={card.name} style={styles[s.key] ?? "brand"} onStyle={isMine ? () => cycle(s.key) : undefined} />
           </div>
         ))}

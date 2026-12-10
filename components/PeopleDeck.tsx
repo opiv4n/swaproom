@@ -81,23 +81,23 @@ export default function PeopleDeck({
           const el = e.currentTarget;
           setIdx(Math.round(el.scrollLeft / el.clientWidth));
         }}
-        className="flex flex-1 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
+        className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
       >
         {list.length === 0 && (
           <div className="grid w-full shrink-0 place-items-center p-8 text-center text-muted">Nobody else here yet. Share the room QR.</div>
         )}
         {list.map((p, i) => (
-          <section key={p.id} className="w-full shrink-0 snap-center overflow-y-auto px-4 pb-40 pt-2">
+          <section key={p.id} className="w-full shrink-0 snap-center snap-always overflow-y-auto overscroll-y-contain px-4 pb-40 pt-2">
             <div className="mx-auto max-w-md">
-              <CardStack card={p} roomName={roomName} swapped={walletIds.has(p.id)} onSwap={onSwap} big delay={0} />
+              <CardStack card={p} roomName={roomName} swapped={walletIds.has(p.id)} onSwap={onSwap} big delay={0} vertical />
               {(projects[p.id]?.length ?? 0) > 0 && (
                 <>
                   <h3 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-wider text-muted">
                     Their projects <span className="text-accent">· {projects[p.id].length}</span>
                   </h3>
-                  <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+                  <div className="space-y-4">
                     {projects[p.id].map((c) => (
-                      <div key={c.id} className="w-[80%] shrink-0 snap-center">
+                      <div key={c.id}>
                         <BuilderCard card={c} roomName={roomName} swapped onSwap={() => {}} />
                       </div>
                     ))}

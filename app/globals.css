@@ -329,3 +329,10 @@ textarea {
 .link-slide.slide-cartoon span.bg-white { border: 3px solid #111; box-shadow: 5px 5px 0 #111; }
 .slide-style-btn, .slide-style-btn * { font-family: inherit; }
 .link-slide .slide-style-btn, .link-slide .slide-style-btn * { color: #fff !important; font-family: var(--font-geist-sans), system-ui, sans-serif !important; font-size: 12px !important; -webkit-text-stroke: 0 !important; text-shadow: none !important; }
+
+/* phone motion: no tap flash, no back-swipe while browsing cards, smooth momentum */
+* { -webkit-tap-highlight-color: transparent; }
+.stack-rail { -webkit-overflow-scrolling: touch; scroll-behavior: smooth; touch-action: pan-x pan-y; }
+.stack-rail > * { scroll-snap-stop: always; }
+.deck { overscroll-behavior: contain; touch-action: pan-x pan-y; }
+@media (hover: none) { .card-tilt-inner { transform: none !important; } }
