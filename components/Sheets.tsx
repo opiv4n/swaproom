@@ -19,6 +19,7 @@ import {
   shareLink,
   slugify,
   supabase,
+  uid,
 } from "@/lib/swaproom";
 
 export function Sheet({
@@ -102,7 +103,7 @@ export function CardCreator({
       let avatar_url: string | null = null;
       if (file) {
         const ext = (file.name.split(".").pop() || "jpg").toLowerCase().slice(0, 5);
-        const path = `${room.slug}/${crypto.randomUUID()}.${ext}`;
+        const path = `${room.slug}/${uid()}.${ext}`;
         const up = await supabase.storage.from("avatars").upload(path, file, { contentType: file.type, upsert: false });
         if (!up.error) avatar_url = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
       }
@@ -222,7 +223,7 @@ export function CardCreator({
 
         <button
           disabled={busy || !name.trim()}
-          className="h-14 w-full rounded-2xl bg-accent text-base font-semibold text-[#04140c] transition active:scale-[0.98] disabled:opacity-40"
+          className="h-14 w-full rounded-2xl bg-accent text-base font-semibold text-[#2b1200] transition active:scale-[0.98] disabled:opacity-40"
         >
           {busy ? "Minting…" : swapTargetName ? "Mint card & swap" : "Mint my card"}
         </button>
@@ -335,7 +336,7 @@ export function SpaceSwitcher({ open, onClose, current }: { open: boolean; onClo
         <div className="space-y-2">
           <input required maxLength={50} value={name} onChange={(e) => setName(e.target.value)} placeholder="Space name, e.g. Friday Run Club" className="h-12 w-full rounded-xl border border-line bg-surface px-3.5 outline-none focus:border-accent/60" />
           <input maxLength={60} value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Where? (optional)" className="h-12 w-full rounded-xl border border-line bg-surface px-3.5 outline-none focus:border-accent/60" />
-          <button disabled={busy || !name.trim()} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent font-semibold text-[#04140c] disabled:opacity-40">
+          <button disabled={busy || !name.trim()} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent font-semibold text-[#2b1200] disabled:opacity-40">
             <Plus size={18} /> {busy ? "Creating…" : "Create & show QR"}
           </button>
         </div>

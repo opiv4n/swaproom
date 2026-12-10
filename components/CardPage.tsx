@@ -116,7 +116,7 @@ export default function CardPage({ id }: { id: string }) {
               <button
                 onClick={onSwap}
                 disabled={state === "busy"}
-                className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-accent text-base font-semibold text-[#04140c] active:scale-[0.98] disabled:opacity-50"
+                className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-accent text-base font-semibold text-[#2b1200] active:scale-[0.98] disabled:opacity-50"
               >
                 Swap With Me <ArrowLeftRight size={18} />
               </button>

@@ -13,6 +13,7 @@ import {
   setMyCardId,
   supabase,
   titleFromSlug,
+  uid,
 } from "@/lib/swaproom";
 
 const FILTERS = [
@@ -84,7 +85,7 @@ export default function RoomClient({ slug }: { slug: string }) {
 
   // realtime: presence + new cards + swap counts + swaps
   useEffect(() => {
-    const presenceKey = getMyCardId(slug) ?? `guest-${crypto.randomUUID()}`;
+    const presenceKey = getMyCardId(slug) ?? `guest-${uid()}`;
     const ch = supabase.channel(`room:${slug}`, { config: { presence: { key: presenceKey } } });
     ch.on("presence", { event: "sync" }, () => setOnline(Math.max(1, Object.keys(ch.presenceState()).length)))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "cards", filter: `room_slug=eq.${slug}` }, (p) => {
@@ -204,7 +205,7 @@ export default function RoomClient({ slug }: { slug: string }) {
       <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3">
           <a href={`/room/${slug}`} className="mr-1 flex items-center gap-2 font-semibold tracking-tight">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-[15px] font-bold text-[#04140c]">⇄</span>
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-[15px] font-bold text-[#2b1200]">⇄</span>
             <span className="hidden sm:inline">SwapRoom</span>
           </a>
           <button
@@ -277,7 +278,7 @@ export default function RoomClient({ slug }: { slug: string }) {
           <div className="rounded-3xl border border-dashed border-line py-16 text-center">
             <p className="text-lg font-medium">No cards here yet</p>
             <p className="mt-1 text-muted">Be the first one in {room.name}.</p>
-            <button onClick={() => setCreatorOpen(true)} className="mt-5 h-12 rounded-xl bg-accent px-5 font-semibold text-[#04140c]">
+            <button onClick={() => setCreatorOpen(true)} className="mt-5 h-12 rounded-xl bg-accent px-5 font-semibold text-[#2b1200]">
               Drop your card
             </button>
           </div>
@@ -306,7 +307,7 @@ export default function RoomClient({ slug }: { slug: string }) {
       {!myCard && loaded && (
         <button
           onClick={() => setCreatorOpen(true)}
-          className="fixed bottom-6 left-1/2 z-30 hidden h-14 -translate-x-1/2 items-center gap-2 rounded-full bg-accent px-6 text-base font-semibold text-[#04140c] shadow-[0_10px_40px_-8px_rgba(62,207,142,0.6)] sm:flex"
+          className="fixed bottom-6 left-1/2 z-30 hidden h-14 -translate-x-1/2 items-center gap-2 rounded-full bg-accent px-6 text-base font-semibold text-[#2b1200] shadow-[0_10px_40px_-8px_rgba(255,138,31,0.55)] sm:flex"
         >
           <Plus size={20} /> Drop Your Card (10s)
         </button>
@@ -325,7 +326,7 @@ export default function RoomClient({ slug }: { slug: string }) {
           ) : (
             <button
               onClick={() => setCreatorOpen(true)}
-              className="mx-1 flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl bg-accent text-[11px] font-semibold text-[#04140c]"
+              className="mx-1 flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl bg-accent text-[11px] font-semibold text-[#2b1200]"
             >
               <Plus size={20} /> Drop Card
             </button>
@@ -333,7 +334,7 @@ export default function RoomClient({ slug }: { slug: string }) {
           <button onClick={() => setWalletOpen(true)} className="relative flex h-14 flex-col items-center justify-center gap-1 text-[11px] text-zinc-300">
             <Wallet size={20} /> Wallet
             {walletCards.length > 0 && (
-              <span className="absolute right-[22%] top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-[#04140c]">
+              <span className="absolute right-[22%] top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-[#2b1200]">
                 {walletCards.length}
               </span>
             )}
@@ -347,7 +348,7 @@ export default function RoomClient({ slug }: { slug: string }) {
       {/* toasts */}
       <div className="pointer-events-none fixed inset-x-0 top-20 z-[60] flex flex-col items-center gap-2 px-4">
         {toasts.map((t) => (
-          <div key={t.id} className="tick rounded-2xl border border-accent/30 bg-[#0d1a14] px-4 py-3 text-[15px] font-medium shadow-xl">
+          <div key={t.id} className="tick rounded-2xl border border-accent/30 bg-[#1f1208] px-4 py-3 text-[15px] font-medium shadow-xl">
             {t.text}
           </div>
         ))}

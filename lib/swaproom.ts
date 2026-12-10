@@ -38,7 +38,7 @@ export const ARCHETYPES: Record<Archetype, { label: string; icon: string }> = {
 };
 
 export const THEMES: Record<Theme, { label: string; color: string; ink: string }> = {
-  emerald: { label: "Emerald", color: "#3ECF8E", ink: "#04140c" },
+  emerald: { label: "Signal", color: "#FF8A1F", ink: "#2b1200" },
   cobalt: { label: "Cobalt", color: "#4C8DFF", ink: "#050d1f" },
   amber: { label: "Amber", color: "#F5B23D", ink: "#1a1003" },
   obsidian: { label: "Obsidian", color: "#D4D4D8", ink: "#0b0b0d" },
@@ -151,6 +151,12 @@ export async function shareLink(url: string, title: string) {
 
 export async function burst() {
   const confetti = (await import("canvas-confetti")).default;
-  const colors = ["#3ECF8E", "#ffffff", "#F5B23D"];
+  const colors = ["#FF8A1F", "#ffffff", "#F0C674"];
   confetti({ particleCount: 90, spread: 75, origin: { y: 0.7 }, colors, disableForReducedMotion: true });
+}
+
+// crypto.randomUUID only exists on https/localhost; phones on Wi-Fi http need a fallback
+export function uid() {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }

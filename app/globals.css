@@ -5,7 +5,7 @@
   --surface: #111114;
   --line: #232329;
   --muted: #8b8b94;
-  --accent: #3ecf8e;
+  --accent: #ff8a1f;
 }
 
 @theme inline {
@@ -176,12 +176,12 @@ textarea {
   animation: tick 0.35s ease-out both;
 }
 .live-dot {
-  box-shadow: 0 0 0 0 rgba(62, 207, 142, 0.7);
+  box-shadow: 0 0 0 0 rgba(255, 138, 31, 0.7);
   animation: live 1.8s ease-out infinite;
 }
 @keyframes live {
   to {
-    box-shadow: 0 0 0 8px rgba(62, 207, 142, 0);
+    box-shadow: 0 0 0 8px rgba(255, 138, 31, 0);
   }
 }
 
