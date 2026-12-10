@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, LayoutGrid, Plus, QrCode, Wallet } from "lucide-react";
 import BuilderCard, { Avatar } from "./BuilderCard";
 import PeopleDeck from "./PeopleDeck";
+import CardStack from "./CardStack";
 import { CardCreator, QrSheet, SpaceSwitcher, WalletSheet } from "./Sheets";
 import {
   type Card,
@@ -339,7 +340,7 @@ export default function RoomClient({ slug }: { slug: string }) {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map((c, i) => (
-              <BuilderCard
+              <CardStack
                 key={c.id}
                 card={c}
                 roomName={room.name}

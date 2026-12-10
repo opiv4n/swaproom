@@ -1,0 +1,140 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Globe, Rocket } from "lucide-react";
+import BuilderCard from "./BuilderCard";
+import { LOOKS, handleOf, hostOf, linkKind, type LinkCard } from "./LinkCards";
+import { supabase, type Card } from "@/lib/swaproom";
+
+type Slide = { key: string; kind: string; url: string; title?: string | null; image?: string | null };
+
+function slidesFor(card: Card, links: LinkCard[]): Slide[] {
+  const out: Slide[] = [];
+  const seen = new Set<string>();
+  const add = (s: Slide) => {
+    const id = s.kind + ":" + s.url.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+    const kindOnce = ["linkedin", "github", "x", "instagram", "tiktok"].includes(s.kind) ? s.kind : id;
+    if (seen.has(kindOnce) || seen.has(id)) return;
+    seen.add(kindOnce);
+    seen.add(id);
+    out.push(s);
+  };
+  if (card.linkedin) add({ key: "li", kind: "linkedin", url: `https://www.linkedin.com/in/${card.linkedin}` });
+  if (card.github) add({ key: "gh", kind: "github", url: `https://github.com/${card.github}` });
+  if (card.x_handle) add({ key: "x", kind: "x", url: `https://x.com/${card.x_handle}` });
+  if (card.project_url) add({ key: "proj", kind: linkKind(card.project_url) === "web" ? "project" : linkKind(card.project_url), url: card.project_url });
+  for (const l of links) add({ key: l.id, kind: l.kind, url: l.url, title: l.title, image: l.image });
+  return out;
+}
+
+function LinkSlide({ s, name }: { s: Slide; name: string }) {
+  const look = LOOKS[s.kind] ?? LOOKS.web;
+  const social = !["project", "web", "youtube"].includes(s.kind);
+  const photo = s.image && !social;
+  return (
+    <a
+      href={s.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="link-slide relative flex min-h-[360px] flex-col overflow-hidden rounded-[22px] p-5 transition active:scale-[0.98]"
+      style={{ background: look.bg, color: look.ink }}
+    >
+      {photo && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={s.image!} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      )}
+      {photo && <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/10" />}
+      <div className="relative flex items-center justify-between text-xs font-semibold uppercase tracking-wider" style={{ color: photo ? "#fff" : look.sub }}>
+        <span className="flex items-center gap-1.5">
+          {s.kind === "project" ? <Rocket size={13} /> : s.kind === "web" ? <Globe size={13} /> : null}
+          {name.split(" ")[0]}&apos;s {look.label}
+        </span>
+      </div>
+      <div className="relative mt-auto" style={{ color: photo ? "#fff" : look.ink }}>
+        {social ? (
+          <>
+            <div className="text-[88px] font-black leading-[0.85] tracking-tight">{look.mark}</div>
+            <div className="mt-4 truncate text-2xl font-bold">{handleOf(s.url)}</div>
+          </>
+        ) : (
+          <>
+            <div className="line-clamp-3 text-3xl font-bold leading-[1.05]">{s.title || hostOf(s.url)}</div>
+            <div className="mt-2 truncate text-sm opacity-80">{hostOf(s.url)}</div>
+          </>
+        )}
+        <span className="mt-5 flex h-14 items-center justify-center gap-2 rounded-2xl bg-white text-base font-semibold text-black">
+          {social ? `Open ${look.label}` : s.kind === "youtube" ? "Watch" : "Visit site"} <ArrowUpRight size={18} />
+        </span>
+      </div>
+    </a>
+  );
+}
+
+export default function CardStack({
+  card,
+  roomName,
+  isMine,
+  swapped,
+  onSwap,
+  big,
+  delay,
+}: {
+  card: Card;
+  roomName: string;
+  isMine?: boolean;
+  swapped?: boolean;
+  onSwap?: (c: Card) => void;
+  big?: boolean;
+  delay?: number;
+}) {
+  const [links, setLinks] = useState<LinkCard[]>([]);
+  const [i, setI] = useState(0);
+  const rail = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    supabase
+      .from("link_cards")
+      .select("*")
+      .eq("card_id", card.id)
+      .order("created_at")
+      .then(({ data }: { data: unknown }) => setLinks((data as LinkCard[]) ?? []));
+  }, [card.id]);
+
+  const slides = slidesFor(card, links);
+  const total = slides.length + 1;
+
+  return (
+    <div className="card-stack relative">
+      <div
+        ref={rail}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setI(Math.round(el.scrollLeft / el.clientWidth));
+        }}
+        className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+      >
+        <div className="w-full shrink-0 snap-center">
+          <BuilderCard card={card} roomName={roomName} isMine={isMine} swapped={swapped} onSwap={onSwap} big={big} delay={delay} />
+        </div>
+        {slides.map((s) => (
+          <div key={s.key} className="w-full shrink-0 snap-center px-[2px]">
+            <LinkSlide s={s} name={card.name} />
+          </div>
+        ))}
+      </div>
+      {total > 1 && (
+        <div className="mt-2.5 flex items-center justify-center gap-1.5">
+          {Array.from({ length: total }).map((_, k) => (
+            <button
+              key={k}
+              aria-label={`Card ${k + 1}`}
+              onClick={() => rail.current?.scrollTo({ left: k * rail.current.clientWidth, behavior: "smooth" })}
+              className={`h-1.5 rounded-full transition-all ${k === i ? "w-5 bg-accent" : "w-1.5 bg-white/25"}`}
+            />
+          ))}
+          {i === 0 && <span className="ml-2 text-xs text-muted">swipe for {total - 1} more →</span>}
+        </div>
+      )}
+    </div>
+  );
+}

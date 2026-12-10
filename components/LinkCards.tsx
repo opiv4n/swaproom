@@ -7,7 +7,7 @@ import { normalizeUrl, supabase } from "@/lib/swaproom";
 export type LinkCard = { id: string; card_id: string; url: string; kind: string; title: string | null; image: string | null };
 
 type Look = { label: string; mark: string; bg: string; ink: string; sub: string };
-const LOOKS: Record<string, Look> = {
+export const LOOKS: Record<string, Look> = {
   instagram: { label: "Instagram", mark: "IG", bg: "linear-gradient(135deg,#feda75 0%,#fa7e1e 30%,#d62976 65%,#962fbf 100%)", ink: "#fff", sub: "#ffffffcc" },
   linkedin: { label: "LinkedIn", mark: "in", bg: "#0A66C2", ink: "#fff", sub: "#dbe9f8" },
   github: { label: "GitHub", mark: "</>", bg: "#0d1117", ink: "#e6edf3", sub: "#7d8590" },
@@ -36,7 +36,7 @@ export function linkKind(url: string): string {
   return "web";
 }
 
-function handleOf(url: string) {
+export function handleOf(url: string) {
   try {
     const u = new URL(url);
     const seg = u.pathname.split("/").filter(Boolean);
@@ -47,7 +47,7 @@ function handleOf(url: string) {
   }
 }
 
-function hostOf(url: string) {
+export function hostOf(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X, ArrowLeftRight, Check } from "lucide-react";
 import BuilderCard from "./BuilderCard";
-import LinkCards from "./LinkCards";
+import CardStack from "./CardStack";
 import { supabase, type Card } from "@/lib/swaproom";
 
 export default function PeopleDeck({
@@ -89,7 +89,7 @@ export default function PeopleDeck({
         {list.map((p, i) => (
           <section key={p.id} className="w-full shrink-0 snap-center overflow-y-auto px-4 pb-40 pt-2">
             <div className="mx-auto max-w-md">
-              <BuilderCard card={p} roomName={roomName} swapped={walletIds.has(p.id)} onSwap={onSwap} big delay={0} />
+              <CardStack card={p} roomName={roomName} swapped={walletIds.has(p.id)} onSwap={onSwap} big delay={0} />
               {(projects[p.id]?.length ?? 0) > 0 && (
                 <>
                   <h3 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-wider text-muted">
@@ -104,7 +104,7 @@ export default function PeopleDeck({
                   </div>
                 </>
               )}
-              {Math.abs(i - idx) <= 1 && <LinkCards cardId={p.id} isMine={false} />}
+              
             </div>
           </section>
         ))}
