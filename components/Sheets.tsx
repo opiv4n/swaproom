@@ -1,0 +1,389 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
+import { Camera, Copy, Download, Plus, Search, Share2, X } from "lucide-react";
+import BuilderCard, { Avatar } from "./BuilderCard";
+import {
+  ARCHETYPES,
+  LOOKING_FOR,
+  THEMES,
+  type Archetype,
+  type Card,
+  type Room,
+  type Theme,
+  cleanHandle,
+  downloadVcf,
+  normalizeUrl,
+  shareLink,
+  slugify,
+  supabase,
+} from "@/lib/swaproom";
+
+export function Sheet({
+  open,
+  onClose,
+  children,
+  title,
+  light,
+}: {
+  open: boolean;
+  onClose: () => void;
+  children: React.ReactNode;
+  title?: string;
+  light?: boolean;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", k);
+      document.body.style.overflow = "";
+    };
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal>
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div
+        className={`sheet pb-safe relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border sm:max-w-md sm:rounded-3xl ${
+          light ? "border-zinc-200 bg-white text-black" : "border-line bg-[#0e0e11]"
+        }`}
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between px-5 pb-2 pt-4" style={{ background: "inherit" }}>
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+          <button onClick={onClose} aria-label="Close" className={`grid h-10 w-10 place-items-center rounded-full ${light ? "hover:bg-black/5" : "hover:bg-white/5"}`}>
+            <X size={20} />
+          </button>
+        </div>
+        <div className="px-5 pb-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- 10-second card creator ---------------- */
+export function CardCreator({
+  open,
+  onClose,
+  room,
+  onCreated,
+  swapTargetName,
+}: {
+  open: boolean;
+  onClose: () => void;
+  room: Room;
+  onCreated: (c: Card) => void;
+  swapTargetName?: string | null;
+}) {
+  const [name, setName] = useState("");
+  const [archetype, setArchetype] = useState<Archetype>("builder");
+  const [building, setBuilding] = useState("");
+  const [projectUrl, setProjectUrl] = useState("");
+  const [social, setSocial] = useState("");
+  const [socialKind, setSocialKind] = useState<"x" | "github" | "linkedin">("x");
+  const [lookingFor, setLookingFor] = useState(LOOKING_FOR[2]);
+  const [theme, setTheme] = useState<Theme>("emerald");
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      let avatar_url: string | null = null;
+      if (file) {
+        const ext = (file.name.split(".").pop() || "jpg").toLowerCase().slice(0, 5);
+        const path = `${room.slug}/${crypto.randomUUID()}.${ext}`;
+        const up = await supabase.storage.from("avatars").upload(path, file, { contentType: file.type, upsert: false });
+        if (!up.error) avatar_url = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+      }
+      const h = cleanHandle(social);
+      const { data, error } = await supabase
+        .from("cards")
+        .insert({
+          room_slug: room.slug,
+          name: name.trim().slice(0, 40),
+          archetype,
+          building: building.trim().slice(0, 90) || null,
+          project_url: normalizeUrl(projectUrl),
+          x_handle: socialKind === "x" ? h : null,
+          github: socialKind === "github" ? h : null,
+          linkedin: socialKind === "linkedin" ? h : null,
+          looking_for: lookingFor,
+          theme,
+          avatar_url,
+          open_to_collab: true,
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      onCreated(data as Card);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not save your card. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const input =
+    "h-12 w-full rounded-xl border border-line bg-surface px-3.5 text-base outline-none placeholder:text-zinc-600 focus:border-accent/60";
+
+  return (
+    <Sheet open={open} onClose={onClose} title={swapTargetName ? `Drop your card to swap with ${swapTargetName}` : "Drop your card"}>
+      <form onSubmit={submit} className="space-y-4">
+        <div className="flex items-center gap-3">
+          <label className="relative grid h-16 w-16 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-2xl border border-dashed border-white/20 text-muted hover:border-accent/60">
+            {preview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={preview} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <Camera size={20} />
+            )}
+            <input type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          </label>
+          <input autoFocus required maxLength={40} className={input} placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          {(Object.keys(ARCHETYPES) as Archetype[]).map((k) => (
+            <button
+              type="button"
+              key={k}
+              onClick={() => setArchetype(k)}
+              className={`h-12 rounded-xl border text-[15px] font-medium transition ${
+                archetype === k ? "border-accent bg-accent/10 text-white" : "border-line bg-surface text-zinc-400"
+              }`}
+            >
+              {ARCHETYPES[k].icon} {ARCHETYPES[k].label}
+            </button>
+          ))}
+        </div>
+
+        <input maxLength={90} className={input} placeholder="What are you building? (1 line)" value={building} onChange={(e) => setBuilding(e.target.value)} />
+
+        <div>
+          <p className="mb-2 text-xs text-muted">Looking for</p>
+          <div className="flex flex-wrap gap-2">
+            {LOOKING_FOR.map((l) => (
+              <button
+                type="button"
+                key={l}
+                onClick={() => setLookingFor(l)}
+                className={`h-10 rounded-full border px-3.5 text-sm ${lookingFor === l ? "border-accent bg-accent/10 text-accent" : "border-line text-zinc-400"}`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {(Object.keys(THEMES) as Theme[]).map((k) => (
+            <button
+              type="button"
+              key={k}
+              aria-label={THEMES[k].label}
+              onClick={() => setTheme(k)}
+              className={`h-10 w-10 rounded-full ring-offset-2 ring-offset-[#0e0e11] ${theme === k ? "ring-2 ring-white" : ""}`}
+              style={{ background: THEMES[k].color }}
+            />
+          ))}
+          <span className="ml-2 text-sm text-muted">{THEMES[theme].label}</span>
+        </div>
+
+        {more ? (
+          <div className="space-y-3">
+            <input className={input} inputMode="url" placeholder="Project URL (optional)" value={projectUrl} onChange={(e) => setProjectUrl(e.target.value)} />
+            <div className="flex gap-2">
+              <select value={socialKind} onChange={(e) => setSocialKind(e.target.value as "x" | "github" | "linkedin")} className="h-12 rounded-xl border border-line bg-surface px-3">
+                <option value="x">X</option>
+                <option value="github">GitHub</option>
+                <option value="linkedin">LinkedIn</option>
+              </select>
+              <input className={input} placeholder="handle (optional)" autoCapitalize="none" value={social} onChange={(e) => setSocial(e.target.value)} />
+            </div>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setMore(true)} className="text-sm text-muted underline-offset-4 hover:underline">
+            + Add project link & socials
+          </button>
+        )}
+
+        {err && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">{err}</p>}
+
+        <button
+          disabled={busy || !name.trim()}
+          className="h-14 w-full rounded-2xl bg-accent text-base font-semibold text-[#04140c] transition active:scale-[0.98] disabled:opacity-40"
+        >
+          {busy ? "Minting…" : swapTargetName ? "Mint card & swap" : "Mint my card"}
+        </button>
+        <p className="text-center text-xs text-muted">No sign-up. Your card lives in this space for everyone here.</p>
+      </form>
+    </Sheet>
+  );
+}
+
+/* ---------------- QR (white so phones scan in a dark room) ---------------- */
+export function QrSheet({ open, onClose, url, title, sub }: { open: boolean; onClose: () => void; url: string; title: string; sub?: string }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  return (
+    <Sheet open={open} onClose={onClose} title={title} light>
+      <div className="flex flex-col items-center">
+        <div className="w-full max-w-[340px] rounded-3xl bg-white p-3">
+          <QRCodeSVG value={url} level="M" marginSize={2} style={{ width: "100%", height: "auto" }} />
+        </div>
+        {sub && <p className="mt-3 text-center text-[15px] text-zinc-600">{sub}</p>}
+        <p className="mt-1 break-all text-center font-mono text-xs text-zinc-500">{url.replace(/^https?:\/\//, "")}</p>
+        <div className="mt-5 grid w-full grid-cols-2 gap-2">
+          <button
+            onClick={async () => setMsg((await shareLink(url, title)) === "copied" ? "Link copied" : null)}
+            className="flex h-12 items-center justify-center gap-2 rounded-xl bg-black text-sm font-semibold text-white"
+          >
+            <Share2 size={16} /> Share
+          </button>
+          <button
+            onClick={async () => {
+              await navigator.clipboard.writeText(url);
+              setMsg("Link copied");
+            }}
+            className="flex h-12 items-center justify-center gap-2 rounded-xl border border-zinc-300 text-sm font-semibold"
+          >
+            <Copy size={16} /> Copy link
+          </button>
+        </div>
+        {msg && <p className="mt-2 text-sm text-emerald-700">{msg}</p>}
+      </div>
+    </Sheet>
+  );
+}
+
+/* ---------------- Space switcher + start a new space ---------------- */
+export function SpaceSwitcher({ open, onClose, current }: { open: boolean; onClose: () => void; current: string }) {
+  const router = useRouter();
+  const [rooms, setRooms] = useState<(Room & { count: number })[]>([]);
+  const [name, setName] = useState("");
+  const [loc, setLoc] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    (async () => {
+      const [{ data: rs }, { data: cs }] = await Promise.all([
+        supabase.from("rooms").select("*").order("created_at", { ascending: true }).limit(50),
+        supabase.from("cards").select("room_slug").limit(5000),
+      ]);
+      const counts: Record<string, number> = {};
+      (cs ?? []).forEach((c: { room_slug: string }) => (counts[c.room_slug] = (counts[c.room_slug] ?? 0) + 1));
+      setRooms(((rs ?? []) as Room[]).map((r) => ({ ...r, count: counts[r.slug] ?? 0 })).sort((a, b) => b.count - a.count));
+    })();
+  }, [open]);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setBusy(true);
+    setErr(null);
+    let slug = slugify(name);
+    for (let i = 0; i < 3; i++) {
+      const { error } = await supabase.from("rooms").insert({ slug, name: name.trim().slice(0, 50), location: loc.trim() || null });
+      if (!error) {
+        onClose();
+        router.push(`/room/${slug}?qr=1`);
+        return;
+      }
+      slug = `${slugify(name).slice(0, 26)}-${Math.random().toString(36).slice(2, 6)}`;
+    }
+    setBusy(false);
+    setErr("Could not create that space. Try another name.");
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Spaces">
+      <div className="space-y-2">
+        {rooms.map((r) => (
+          <button
+            key={r.slug}
+            onClick={() => {
+              onClose();
+              router.push(`/room/${r.slug}`);
+            }}
+            className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left ${
+              r.slug === current ? "border-accent/50 bg-accent/5" : "border-line bg-surface hover:border-white/20"
+            }`}
+          >
+            <span className="min-w-0">
+              <span className="block truncate font-medium">📍 {r.name}</span>
+              {r.location && <span className="block truncate text-xs text-muted">{r.location}</span>}
+            </span>
+            <span className="ml-3 shrink-0 font-mono text-sm text-muted">{r.count} cards</span>
+          </button>
+        ))}
+        {!rooms.length && <p className="py-4 text-center text-sm text-muted">Loading spaces…</p>}
+      </div>
+      <form onSubmit={create} className="mt-5 rounded-2xl border border-line p-4">
+        <p className="mb-3 text-sm font-medium">Start a new space</p>
+        <div className="space-y-2">
+          <input required maxLength={50} value={name} onChange={(e) => setName(e.target.value)} placeholder="Space name, e.g. Friday Run Club" className="h-12 w-full rounded-xl border border-line bg-surface px-3.5 outline-none focus:border-accent/60" />
+          <input maxLength={60} value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Where? (optional)" className="h-12 w-full rounded-xl border border-line bg-surface px-3.5 outline-none focus:border-accent/60" />
+          <button disabled={busy || !name.trim()} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent font-semibold text-[#04140c] disabled:opacity-40">
+            <Plus size={18} /> {busy ? "Creating…" : "Create & show QR"}
+          </button>
+        </div>
+        {err && <p className="mt-2 text-sm text-red-300">{err}</p>}
+        <p className="mt-2 text-xs text-muted">No host, no approval. Anyone who scans can join.</p>
+      </form>
+    </Sheet>
+  );
+}
+
+/* ---------------- Wallet ---------------- */
+export function WalletSheet({ open, onClose, cards, roomName }: { open: boolean; onClose: () => void; cards: Card[]; roomName: string }) {
+  const [q, setQ] = useState("");
+  const [view, setView] = useState<Card | null>(null);
+  const list = cards.filter((c) => `${c.name} ${c.building ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <Sheet open={open} onClose={() => { setView(null); onClose(); }} title={view ? view.name : `My wallet (${cards.length})`}>
+      {view ? (
+        <div>
+          <BuilderCard card={view} roomName={roomName} swapped />
+          <button onClick={() => setView(null)} className="mt-3 h-12 w-full rounded-xl border border-line text-sm">Back to wallet</button>
+        </div>
+      ) : cards.length === 0 ? (
+        <p className="py-10 text-center text-muted">No swaps yet. Tap “Swap Card” on someone in the room.</p>
+      ) : (
+        <>
+          <label className="mb-3 flex h-12 items-center gap-2 rounded-xl border border-line bg-surface px-3.5">
+            <Search size={16} className="text-muted" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="w-full bg-transparent outline-none" />
+          </label>
+          <div className="space-y-2">
+            {list.map((c) => (
+              <div key={c.id} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
+                <button onClick={() => setView(c)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                  <Avatar card={c} size={44} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{c.name}</span>
+                    <span className="block truncate text-xs text-muted">📍 Met at {roomName}</span>
+                  </span>
+                </button>
+                <button onClick={() => downloadVcf(c, roomName)} aria-label={`Save ${c.name} to contacts`} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line hover:bg-white/5">
+                  <Download size={17} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </Sheet>
+  );
+}
