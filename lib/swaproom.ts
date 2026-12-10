@@ -34,6 +34,7 @@ export type Card = {
   theme: Theme;
   vibe?: Vibe;
   parent_id?: string | null;
+  slide_styles?: Record<string, string>;
   avatar_url: string | null;
   open_to_collab: boolean;
   swap_count: number;

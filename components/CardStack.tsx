@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Globe, Rocket } from "lucide-react";
+import { ArrowUpRight, Globe, Palette, Rocket } from "lucide-react";
 import BuilderCard from "./BuilderCard";
 import { LOOKS, handleOf, hostOf, linkKind, type LinkCard } from "./LinkCards";
 import { supabase, type Card } from "@/lib/swaproom";
+
+const STYLES = ["brand", "techie", "pixel", "creative", "pink", "anime", "cartoon"] as const;
+const STYLE_NAME: Record<string, string> = { brand: "Brand", techie: "Techie", pixel: "Pixel", creative: "Creative", pink: "Soft pink", anime: "Anime", cartoon: "Cartoon" };
 
 type Slide = { key: string; kind: string; url: string; title?: string | null; image?: string | null };
 
@@ -27,7 +30,7 @@ function slidesFor(card: Card, links: LinkCard[]): Slide[] {
   return out;
 }
 
-function LinkSlide({ s, name }: { s: Slide; name: string }) {
+function LinkSlide({ s, name, style, onStyle }: { s: Slide; name: string; style: string; onStyle?: () => void }) {
   const look = LOOKS[s.kind] ?? LOOKS.web;
   const social = !["project", "web", "youtube"].includes(s.kind);
   const photo = s.image && !social;
@@ -36,9 +39,21 @@ function LinkSlide({ s, name }: { s: Slide; name: string }) {
       href={s.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="link-slide relative flex min-h-[360px] flex-col overflow-hidden rounded-[22px] p-5 transition active:scale-[0.98]"
+      className={`link-slide slide-${style} relative flex min-h-[360px] flex-col overflow-hidden rounded-[22px] p-5 transition active:scale-[0.98]`}
       style={{ background: look.bg, color: look.ink }}
     >
+      {onStyle && (
+        <button
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onStyle();
+          }}
+          className="slide-style-btn absolute right-4 top-4 z-10 flex h-9 items-center gap-1.5 rounded-full bg-black/60 px-3 text-xs font-semibold text-white backdrop-blur"
+        >
+          <Palette size={14} /> {STYLE_NAME[style]}
+        </button>
+      )}
       {photo && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={s.image!} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -88,6 +103,15 @@ export default function CardStack({
   delay?: number;
 }) {
   const [links, setLinks] = useState<LinkCard[]>([]);
+  const [styles, setStyles] = useState<Record<string, string>>(card.slide_styles ?? {});
+  useEffect(() => setStyles(card.slide_styles ?? {}), [card.slide_styles]);
+  function cycle(key: string) {
+    const cur = styles[key] ?? "brand";
+    const next = STYLES[(STYLES.indexOf(cur as (typeof STYLES)[number]) + 1) % STYLES.length];
+    const all = { ...styles, [key]: next };
+    setStyles(all);
+    supabase.from("cards").update({ slide_styles: all }).eq("id", card.id).then(() => {});
+  }
   const [i, setI] = useState(0);
   const rail = useRef<HTMLDivElement>(null);
 
@@ -118,7 +142,7 @@ export default function CardStack({
         </div>
         {slides.map((s) => (
           <div key={s.key} className="w-full shrink-0 snap-center px-[2px]">
-            <LinkSlide s={s} name={card.name} />
+            <LinkSlide s={s} name={card.name} style={styles[s.key] ?? "brand"} onStyle={isMine ? () => cycle(s.key) : undefined} />
           </div>
         ))}
       </div>

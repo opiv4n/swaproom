@@ -298,3 +298,34 @@ textarea {
 .card-building { text-wrap: pretty; }
 
 .deck .card-face button.bg-accent { display: none; }
+
+/* swipe-card styles the owner picks */
+.link-slide[class*="slide-"]:not(.slide-brand) img, .link-slide[class*="slide-"]:not(.slide-brand) .bg-gradient-to-t { display: none; }
+.link-slide.slide-techie { background: #050b07 !important; color: #3ff58a !important; font-family: var(--font-geist-mono), ui-monospace, monospace;
+  background-image: linear-gradient(rgb(63 245 138 / .08) 1px, transparent 1px), linear-gradient(90deg, rgb(63 245 138 / .08) 1px, transparent 1px) !important; background-size: 22px 22px !important; box-shadow: inset 0 0 0 1px rgb(63 245 138 / .35); }
+.link-slide.slide-techie * { color: #3ff58a !important; }
+.link-slide.slide-techie .text-\[88px\]::before { content: "> "; }
+.link-slide.slide-pixel { background: radial-gradient(circle at 80% 72%, #ff77a8 0 7%, #ffa300 7% 10%, transparent 10.5%), #1d2b53 !important; border-radius: 0 !important;
+  box-shadow: inset 0 0 0 4px #000, inset 0 0 0 8px #fff1e8, inset 0 0 0 12px #000; padding: 26px !important;
+  clip-path: polygon(0 8px, 8px 8px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 8px), 0 calc(100% - 8px)); }
+.link-slide.slide-pixel * { color: #fff1e8 !important; font-family: var(--font-pixel) !important; }
+.link-slide.slide-pixel .text-\[88px\] { font-size: 56px; text-shadow: 4px 4px 0 #000; }
+.link-slide.slide-pixel .text-2xl, .link-slide.slide-pixel .text-3xl { font-size: 13px; line-height: 1.8; }
+.link-slide.slide-pixel span.bg-white { background: #ffec27 !important; border-radius: 0 !important; box-shadow: 4px 4px 0 #000; font-size: 11px; }
+.link-slide.slide-pixel span.bg-white * , .link-slide.slide-pixel span.bg-white { color: #000 !important; }
+.link-slide.slide-creative { background: radial-gradient(circle at 85% 18%, #ff8a1f 0 16%, transparent 16.5%), radial-gradient(circle at 12% 70%, #3b5bff 0 12%, transparent 12.5%), #f4eee3 !important; }
+.link-slide.slide-creative * { color: #1d1a16 !important; }
+.link-slide.slide-creative .text-\[88px\], .link-slide.slide-creative .text-2xl, .link-slide.slide-creative .text-3xl { font-family: var(--font-serif) !important; font-style: italic; font-weight: 400 !important; }
+.link-slide.slide-creative span.bg-white { background: #1d1a16 !important; } .link-slide.slide-creative span.bg-white, .link-slide.slide-creative span.bg-white * { color: #f4eee3 !important; }
+.link-slide.slide-pink { background: radial-gradient(120% 80% at 0% 0%, #ffd6e8, transparent 60%), linear-gradient(160deg, #ffc2dd, #ff8fc0 60%, #f06aa8) !important; }
+.link-slide.slide-pink * { color: #5a0b33 !important; }
+.link-slide.slide-pink .text-\[88px\]::after { content: " ♡"; font-size: .5em; }
+.link-slide.slide-anime { background: repeating-conic-gradient(from 0deg at 80% 20%, rgb(255 255 255 / .4) 0 4deg, transparent 4deg 14deg), linear-gradient(170deg, #9fd3ff, #d9ecff 45%, #ffc2e2) !important; }
+.link-slide.slide-anime * { color: #1b1f5e !important; }
+.link-slide.slide-anime .text-\[88px\], .link-slide.slide-anime .text-2xl { -webkit-text-stroke: 2px #fff; paint-order: stroke fill; text-shadow: 3px 3px 0 #ff6fae; }
+.link-slide.slide-cartoon { background: radial-gradient(circle, rgb(0 0 0 / .14) 1.5px, transparent 1.8px) 0 0 / 12px 12px, #ffd93b !important; box-shadow: inset 0 0 0 4px #111; }
+.link-slide.slide-cartoon * { color: #111 !important; }
+.link-slide.slide-cartoon .text-\[88px\], .link-slide.slide-cartoon .text-2xl, .link-slide.slide-cartoon .text-3xl { font-family: var(--font-comic) !important; letter-spacing: .02em; -webkit-text-stroke: 1px #111; }
+.link-slide.slide-cartoon span.bg-white { border: 3px solid #111; box-shadow: 5px 5px 0 #111; }
+.slide-style-btn, .slide-style-btn * { font-family: inherit; }
+.link-slide .slide-style-btn, .link-slide .slide-style-btn * { color: #fff !important; font-family: var(--font-geist-sans), system-ui, sans-serif !important; font-size: 12px !important; -webkit-text-stroke: 0 !important; text-shadow: none !important; }
