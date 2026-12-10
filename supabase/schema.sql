@@ -69,6 +69,9 @@ create policy "cards add"  on public.cards for insert with check (swap_count = 0
 create policy "swaps read" on public.swaps for select using (true);
 create policy "swaps add"  on public.swaps for insert with check (true);
 
+grant usage on schema public to anon, authenticated;
+grant select, insert on public.rooms, public.cards, public.swaps to anon, authenticated;
+
 alter table public.cards replica identity full;
 alter publication supabase_realtime add table public.cards, public.swaps, public.rooms;
 
