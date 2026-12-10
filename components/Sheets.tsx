@@ -22,8 +22,7 @@ import {
   supabase,
   uid,
   VIBES,
-  type Vibe,
-} from "@/lib/swaproom";
+  type Vibe, shrinkImage } from "@/lib/swaproom";
 
 export function Sheet({
   open,
@@ -236,10 +235,25 @@ export function CardCreator({
             ) : (
               <Camera size={20} />
             )}
-            <input type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <input type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; setFile(f ? await shrinkImage(f) : null); }} />
           </label>
           <input required maxLength={40} className={input} placeholder={parentId ? "Project name" : "Your name"} value={name} onChange={(e) => setName(e.target.value)} />
         </div>
+        {!parentId && (
+          <label className="-mt-1 flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/10 text-sm font-semibold text-accent active:scale-[0.98]">
+            📸 {preview ? "Retake selfie" : "Snap a quick selfie"}
+            <input
+              type="file"
+              accept="image/*"
+              capture="user"
+              className="sr-only"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (f) setFile(await shrinkImage(f));
+              }}
+            />
+          </label>
+        )}
 
         <div className="grid grid-cols-2 gap-2">
           {(Object.keys(ARCHETYPES) as Archetype[]).map((k) => (

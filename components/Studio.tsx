@@ -5,7 +5,7 @@ import { Camera, Check, Plus, Sparkles } from "lucide-react";
 import BuilderCard from "./BuilderCard";
 import { LinkSlide, STYLES, STYLE_NAME, slidesFor } from "./CardStack";
 import { LOOKS, linkKind, type LinkCard } from "./LinkCards";
-import { VIBES, normalizeUrl, supabase, uid, type Card, type Vibe } from "@/lib/swaproom";
+import { VIBES, normalizeUrl, shrinkImage, supabase, uid, type Card, type Vibe } from "@/lib/swaproom";
 
 const STYLE_SWATCH: Record<string, string> = {
   techie: VIBES.techie.swatch,
@@ -39,6 +39,7 @@ export default function Studio({
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const cam = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -67,8 +68,9 @@ export default function Studio({
   function setStyle(key: string, st: string) {
     patch({ slide_styles: { ...styles, [key]: st } });
   }
-  async function upload(f: File) {
+  async function upload(raw: File) {
     setBusy(true);
+    const f = await shrinkImage(raw);
     const ext = (f.name.split(".").pop() || "jpg").toLowerCase().slice(0, 5);
     const path = `${card.room_slug}/${uid()}.${ext}`;
     const up = await supabase.storage.from("avatars").upload(path, f, { contentType: f.type, upsert: false });
@@ -174,11 +176,18 @@ export default function Studio({
               <p className="mb-3 mt-5 text-sm font-semibold">Photo</p>
               <div className="flex gap-2">
                 <button
-                  onClick={() => file.current?.click()}
+                  onClick={() => cam.current?.click()}
                   disabled={busy}
                   className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-black"
                 >
-                  <Camera size={16} /> {busy ? "Uploading…" : card.avatar_url ? "Change photo" : "Add a photo"}
+                  {busy ? "Uploading…" : "📸 Selfie"}
+                </button>
+                <button
+                  onClick={() => file.current?.click()}
+                  disabled={busy}
+                  className="flex h-12 items-center justify-center gap-2 rounded-xl border border-white/15 px-4 text-sm"
+                >
+                  <Camera size={16} /> Upload
                 </button>
                 {card.avatar_url && (
                   <button onClick={() => patch({ avatar_url: null })} className="flex h-12 items-center gap-1.5 rounded-xl border border-white/15 px-4 text-sm">
@@ -190,6 +199,14 @@ export default function Studio({
                 ref={file}
                 type="file"
                 accept="image/*"
+                hidden
+                onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
+              />
+              <input
+                ref={cam}
+                type="file"
+                accept="image/*"
+                capture="user"
                 hidden
                 onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
               />
