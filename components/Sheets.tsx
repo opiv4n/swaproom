@@ -289,9 +289,29 @@ export function QrSheet({ open, onClose, url, title, sub }: { open: boolean; onC
 }
 
 /* ---------------- Space switcher + start a new space ---------------- */
+const CITIES = ["Toronto", "Vancouver", "Montr\u00e9al", "New York", "London", "Online"];
+const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+function cityOf(r: Room) {
+  const l = norm(r.location ?? "");
+  return CITIES.find((c) => l.includes(norm(c))) ?? "Toronto";
+}
+function spaceEmoji(name: string) {
+  const n = name.toLowerCase();
+  if (/coffee|caf|latte|espresso/.test(n)) return "\u2615";
+  if (/librar|study|book|read/.test(n)) return "\ud83d\udcda";
+  if (/run|gym|climb|yoga|fit/.test(n)) return "\ud83c\udfc3";
+  if (/hack|code|dev|night|build/.test(n)) return "\ud83d\udcbb";
+  if (/market|shop/.test(n)) return "\ud83d\udecd\ufe0f";
+  if (/park|garden/.test(n)) return "\ud83c\udf33";
+  if (/music|dj|jam/.test(n)) return "\ud83c\udfa7";
+  if (/art|design|draw/.test(n)) return "\ud83c\udfa8";
+  return "\ud83d\udccd";
+}
+
 export function SpaceSwitcher({ open, onClose, current }: { open: boolean; onClose: () => void; current: string }) {
   const router = useRouter();
   const [rooms, setRooms] = useState<(Room & { count: number })[]>([]);
+  const [city, setCity] = useState("Toronto");
   const [name, setName] = useState("");
   const [loc, setLoc] = useState("");
   const [busy, setBusy] = useState(false);
@@ -301,7 +321,7 @@ export function SpaceSwitcher({ open, onClose, current }: { open: boolean; onClo
     if (!open) return;
     (async () => {
       const [{ data: rs }, { data: cs }] = await Promise.all([
-        supabase.from("rooms").select("*").order("created_at", { ascending: true }).limit(50),
+        supabase.from("rooms").select("*").order("created_at", { ascending: true }).limit(200),
         supabase.from("cards").select("room_slug").limit(5000),
       ]);
       const counts: Record<string, number> = {};
@@ -310,14 +330,27 @@ export function SpaceSwitcher({ open, onClose, current }: { open: boolean; onClo
     })();
   }, [open]);
 
+  const inCity = rooms.filter((r) => cityOf(r) === city);
+  const cityCount = (c: string) => rooms.filter((r) => cityOf(r) === c).reduce((n, r) => n + r.count, 0);
+  const q = norm(name);
+  const similar = q.length >= 3 ? inCity.filter((r) => norm(r.name).includes(q) || q.includes(norm(r.name))) : [];
+  const exact = inCity.find((r) => norm(r.name) === q);
+
+  function go(slug: string) {
+    onClose();
+    router.push(`/room/${slug}`);
+  }
+
   async function create(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
+    if (exact) return setErr(`"${exact.name}" already exists here. Join it instead.`);
     setBusy(true);
     setErr(null);
-    let slug = slugify(name);
+    const location = loc.trim() ? `${loc.trim().slice(0, 40)}, ${city}` : city;
+    let slug = slugify(`${name}${city === "Toronto" ? "" : `-${city}`}`);
     for (let i = 0; i < 3; i++) {
-      const { error } = await supabase.from("rooms").insert({ slug, name: name.trim().slice(0, 50), location: loc.trim() || null });
+      const { error } = await supabase.from("rooms").insert({ slug, name: name.trim().slice(0, 50), location });
       if (!error) {
         onClose();
         router.push(`/room/${slug}?qr=1`);
@@ -330,35 +363,98 @@ export function SpaceSwitcher({ open, onClose, current }: { open: boolean; onClo
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Spaces">
-      <div className="space-y-2">
-        {rooms.map((r) => (
+    <Sheet open={open} onClose={onClose} title="Pick your city">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        {CITIES.map((c) => (
           <button
-            key={r.slug}
+            key={c}
             onClick={() => {
-              onClose();
-              router.push(`/room/${r.slug}`);
+              setCity(c);
+              setErr(null);
             }}
-            className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left ${
-              r.slug === current ? "border-accent/50 bg-accent/5" : "border-line bg-surface hover:border-white/20"
+            className={`shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium transition active:scale-95 ${
+              c === city ? "border-accent bg-accent text-[#2b1200]" : "border-line bg-surface text-muted hover:text-white"
             }`}
           >
-            <span className="min-w-0">
-              <span className="block truncate font-medium">📍 {r.name}</span>
-              {r.location && <span className="block truncate text-xs text-muted">{r.location}</span>}
-            </span>
-            <span className="ml-3 shrink-0 font-mono text-sm text-muted">{r.count} cards</span>
+            {c}
+            {cityCount(c) > 0 && <span className="ml-1.5 font-mono text-xs opacity-70">{cityCount(c)}</span>}
           </button>
         ))}
-        {!rooms.length && <p className="py-4 text-center text-sm text-muted">Loading spaces…</p>}
       </div>
+
+      <div className="city-hero mt-4 overflow-hidden rounded-3xl border border-line p-5">
+        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">Live spaces in</p>
+        <h3 key={city} className="mt-1 text-5xl font-black tracking-tight" aria-label={city}>
+          {[...city].map((ch, i) => (
+            <span key={i} className="city-letter" style={{ animationDelay: `${i * 35}ms` }} aria-hidden>
+              {ch === " " ? "\u00a0" : ch}
+            </span>
+          ))}
+        </h3>
+        <p className="mt-2 text-sm text-muted">Run by the people here. Cafés, libraries, clubs, events. Anyone can start one.</p>
+      </div>
+
+      <div key={city} className="mt-4 grid grid-cols-2 gap-2.5">
+        {inCity.map((r, i) => (
+          <button
+            key={r.slug}
+            onClick={() => go(r.slug)}
+            className={`space-tile relative flex min-h-[118px] flex-col items-start rounded-2xl border p-3.5 text-left transition active:scale-[0.97] sm:hover:-translate-y-0.5 ${
+              r.slug === current ? "border-accent/60 bg-accent/10" : "border-line bg-surface hover:border-white/20"
+            }`}
+            style={{ animationDelay: `${80 + i * 45}ms` }}
+          >
+            <span className="space-emoji text-3xl" style={{ animationDelay: `${i * 300}ms` }}>{spaceEmoji(r.name)}</span>
+            <span className="mt-auto block w-full truncate pt-2 text-sm font-semibold">{r.name}</span>
+            <span className="flex items-center gap-1.5 text-xs text-muted">
+              {r.count > 0 && <span className="live-dot h-1.5 w-1.5 rounded-full bg-accent" />}
+              {r.count} {r.count === 1 ? "card" : "cards"}
+              {r.slug === current && <span className="text-accent">· you&apos;re here</span>}
+            </span>
+          </button>
+        ))}
+        {!inCity.length && (
+          <p className="col-span-2 rounded-2xl border border-dashed border-line py-6 text-center text-sm text-muted">
+            {rooms.length ? `No spaces in ${city} yet. Be the first.` : "Loading spaces\u2026"}
+          </p>
+        )}
+      </div>
+
       <form onSubmit={create} className="mt-5 rounded-2xl border border-line p-4">
-        <p className="mb-3 text-sm font-medium">Start a new space</p>
+        <p className="mb-3 text-sm font-medium">Start a space in {city}</p>
         <div className="space-y-2">
-          <input required maxLength={50} value={name} onChange={(e) => setName(e.target.value)} placeholder="Space name, e.g. Friday Run Club" className="h-12 w-full rounded-xl border border-line bg-surface px-3.5 outline-none focus:border-accent/60" />
-          <input maxLength={60} value={loc} onChange={(e) => setLoc(e.target.value)} placeholder="Where? (optional)" className="h-12 w-full rounded-xl border border-line bg-surface px-3.5 outline-none focus:border-accent/60" />
-          <button disabled={busy || !name.trim()} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent font-semibold text-[#2b1200] disabled:opacity-40">
-            <Plus size={18} /> {busy ? "Creating…" : "Create & show QR"}
+          <input
+            required
+            maxLength={50}
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setErr(null);
+            }}
+            placeholder="Space name, like Friday Run Club"
+            className="h-12 w-full rounded-xl border border-line bg-surface px-3.5 outline-none focus:border-accent/60"
+          />
+          {similar.length > 0 && (
+            <div className="anim-in rounded-xl border border-accent/40 bg-accent/10 p-3">
+              <p className="text-xs font-medium text-accent">{exact ? "This space already exists" : "Similar spaces already here"}</p>
+              <div className="mt-2 space-y-1.5">
+                {similar.slice(0, 3).map((r) => (
+                  <button
+                    type="button"
+                    key={r.slug}
+                    onClick={() => go(r.slug)}
+                    className="flex w-full items-center justify-between rounded-lg bg-black/30 px-3 py-2 text-left text-sm"
+                  >
+                    <span className="truncate">{spaceEmoji(r.name)} {r.name}</span>
+                    <span className="ml-2 shrink-0 font-semibold text-accent">Join →</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <input maxLength={40} value={loc} onChange={(e) => setLoc(e.target.value)} placeholder={`Where in ${city}? (optional)`} className="h-12 w-full rounded-xl border border-line bg-surface px-3.5 outline-none focus:border-accent/60" />
+          <button disabled={busy || !name.trim() || !!exact} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent font-semibold text-[#2b1200] disabled:opacity-40">
+            <Plus size={18} /> {busy ? "Creating\u2026" : exact ? "Already exists, join it above" : "Create and show QR"}
           </button>
         </div>
         {err && <p className="mt-2 text-sm text-red-300">{err}</p>}
