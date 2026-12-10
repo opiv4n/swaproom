@@ -9,7 +9,6 @@ import {
   THEMES,
   type Card,
   downloadVcf,
-  initials,
   rarity,
 } from "@/lib/swaproom";
 
@@ -47,19 +46,35 @@ export function Avatar({ card, size = 64 }: { card: Card; size?: number }) {
       />
     );
   }
+  return <Sprite seed={card.name + card.id} color={t.color} size={size} />;
+}
+
+// Every name gets its own mirrored 5x5 sprite, like a tiny game character.
+function Sprite({ seed, color, size }: { seed: string; color: string; size: number }) {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  const bits: boolean[] = [];
+  for (let i = 0; i < 15; i++) bits.push(((h >>> i) & 1) === 1 || i === 7);
+  const hue = (h >>> 16) % 360;
+  const second = `oklch(0.78 0.15 ${hue})`;
+  const cells: React.ReactNode[] = [];
+  for (let y = 0; y < 5; y++)
+    for (let x = 0; x < 5; x++) {
+      const col = x < 3 ? x : 4 - x;
+      if (bits[y * 3 + col]) cells.push(<rect key={`${x}-${y}`} x={x + 1} y={y + 1} width="1" height="1" fill={(x + y) % 3 === 0 ? second : color} />);
+    }
   return (
-    <div
-      className="grid place-items-center rounded-2xl font-semibold tracking-tight ring-1 ring-white/10"
-      style={{
-        width: size,
-        height: size,
-        fontSize: size * 0.38,
-        color: t.ink,
-        background: `linear-gradient(145deg, ${t.color}, color-mix(in oklab, ${t.color} 55%, #000))`,
-      }}
+    <svg
+      viewBox="0 0 7 7"
+      width={size}
+      height={size}
+      shapeRendering="crispEdges"
+      className="sprite shrink-0 rounded-2xl"
+      style={{ width: size, height: size, background: "#0c0c10" }}
+      aria-hidden
     >
-      {initials(card.name)}
-    </div>
+      {cells}
+    </svg>
   );
 }
 
@@ -122,12 +137,11 @@ export default function BuilderCard({ card, roomName, isMine, swapped, onSwap, b
                 <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 font-medium">
                   {a.icon} {a.label}
                 </span>
-                <span
-                  className="font-mono uppercase tracking-wider"
-                  style={{ color: r === "gold" ? "#F5D27A" : r === "emerald" ? "#3ECF8E" : "#8b8b94" }}
-                >
-                  {RARITY_LABEL[r]}
-                </span>
+                {r !== "slate" && (
+                  <span className="font-mono uppercase tracking-wider" style={{ color: r === "gold" ? "#F5D27A" : "#FF8A1F" }}>
+                    {RARITY_LABEL[r]}
+                  </span>
+                )}
               </div>
 
               <div className="mt-6 flex items-center gap-4">
@@ -145,8 +159,7 @@ export default function BuilderCard({ card, roomName, isMine, swapped, onSwap, b
               </div>
 
               <div className="mt-6 flex-1">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-muted">Building right now</p>
-                <p className={`mt-1.5 ${big ? "text-lg" : "text-[15px]"} leading-snug text-zinc-100`}>
+                <p className={`card-building ${big ? "text-xl" : "text-[17px]"} leading-snug text-zinc-100`}>
                   {card.building || "Something new, ask me"}
                 </p>
               </div>
