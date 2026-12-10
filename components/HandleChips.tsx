@@ -28,7 +28,7 @@ export default function HandleChips({ value, onPick }: { value: string; onPick: 
             key={n.label}
             type="button"
             onClick={() => onPick(n.url(h))}
-            className="h-10 rounded-full px-4 text-sm font-semibold text-white active:scale-95"
+            className="h-10 rounded-full px-4 text-sm font-semibold text-white ring-1 ring-white/20 active:scale-95"
             style={{ background: n.bg }}
           >
             {n.label}
