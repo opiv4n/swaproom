@@ -296,3 +296,5 @@ textarea {
 
 .sprite { image-rendering: pixelated; }
 .card-building { text-wrap: pretty; }
+
+.deck .card-face button.bg-accent { display: none; }

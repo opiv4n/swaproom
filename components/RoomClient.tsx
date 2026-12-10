@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, LayoutGrid, Plus, QrCode, Wallet } from "lucide-react";
-import BuilderCard from "./BuilderCard";
+import BuilderCard, { Avatar } from "./BuilderCard";
+import PeopleDeck from "./PeopleDeck";
 import { CardCreator, QrSheet, SpaceSwitcher, WalletSheet } from "./Sheets";
 import {
   type Card,
@@ -40,6 +41,7 @@ export default function RoomClient({ slug }: { slug: string }) {
 
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [heroLink, setHeroLink] = useState("");
+  const [deck, setDeck] = useState(false);
   const [startLink, setStartLink] = useState("");
   const [pendingSwap, setPendingSwap] = useState<Card | null>(null);
   const [qr, setQr] = useState<null | "room" | "me">(null);
@@ -284,6 +286,26 @@ export default function RoomClient({ slug }: { slug: string }) {
           </form>
         )}
 
+        {loaded && cards.filter((c) => c.id !== myId).length > 0 && (
+          <button
+            onClick={() => setDeck(true)}
+            className="deck-cta mb-5 flex w-full items-center gap-4 rounded-3xl border border-white/10 bg-[#141417] p-4 text-left transition active:scale-[0.99]"
+          >
+            <span className="flex -space-x-3">
+              {cards.filter((c) => c.id !== myId).slice(0, 4).map((c) => (
+                <span key={c.id} className="h-10 w-10 overflow-hidden rounded-full ring-2 ring-[#141417]">
+                  <Avatar card={c} size={40} />
+                </span>
+              ))}
+            </span>
+            <span className="flex-1">
+              <span className="block font-semibold">Meet everyone here</span>
+              <span className="block text-sm text-muted">Swipe through people and their projects</span>
+            </span>
+            <span className="text-2xl text-accent">→</span>
+          </button>
+        )}
+
         {/* filters */}
         <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {FILTERS.map((f) => (
@@ -334,6 +356,16 @@ export default function RoomClient({ slug }: { slug: string }) {
           Built live at Supabase Builder Day Toronto · Postgres + Realtime + Storage
         </footer>
       </main>
+
+      <PeopleDeck
+        open={deck}
+        onClose={() => setDeck(false)}
+        people={cards}
+        roomName={room.name}
+        myId={myId}
+        walletIds={walletIds}
+        onSwap={onSwap}
+      />
 
       {/* desktop floating CTA */}
       {!myCard && loaded && (
