@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { Camera, Copy, Download, Plus, Search, Share2, X } from "lucide-react";
 import BuilderCard, { Avatar } from "./BuilderCard";
+import { linkKind } from "./LinkCards";
 import {
   ARCHETYPES,
   LOOKING_FOR,
@@ -95,6 +96,30 @@ export function CardCreator({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [more, setMore] = useState(false);
+  const [magic, setMagic] = useState("");
+  const [magicState, setMagicState] = useState<"idle" | "busy" | "done" | "fail">("idle");
+  const [remoteAvatar, setRemoteAvatar] = useState<string | null>(null);
+
+  async function autofill(raw: string) {
+    const v = raw.trim();
+    if (!v.includes(".")) return;
+    setMagicState("busy");
+    try {
+      const p = await fetch(`/api/profile?url=${encodeURIComponent(v)}`).then((r) => r.json());
+      if (p.name) setName(String(p.name).slice(0, 40));
+      if (p.bio) setBuilding(String(p.bio).slice(0, 90));
+      if (p.avatar) setRemoteAvatar(p.avatar);
+      if (p.kind === "github" || p.kind === "linkedin" || p.kind === "x") {
+        setSocialKind(p.kind);
+        setSocial(p.handle ?? "");
+      }
+      if (p.kind === "github") setArchetype("builder");
+      if (p.site) setProjectUrl(p.site);
+      setMagicState(p.name ? "done" : "fail");
+    } catch {
+      setMagicState("fail");
+    }
+  }
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
 
   async function submit(e: React.FormEvent) {
@@ -103,7 +128,7 @@ export function CardCreator({
     setBusy(true);
     setErr(null);
     try {
-      let avatar_url: string | null = null;
+      let avatar_url: string | null = remoteAvatar;
       if (file) {
         const ext = (file.name.split(".").pop() || "jpg").toLowerCase().slice(0, 5);
         const path = `${room.slug}/${uid()}.${ext}`;
@@ -131,6 +156,10 @@ export function CardCreator({
         .select()
         .single();
       if (error) throw error;
+      if (magic.trim().includes(".")) {
+        const url = normalizeUrl(magic.trim());
+        if (url) await supabase.from("link_cards").insert({ card_id: (data as Card).id, url, kind: linkKind(url) });
+      }
       onCreated(data as Card);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not save your card. Try again.");
@@ -145,17 +174,59 @@ export function CardCreator({
   return (
     <Sheet open={open} onClose={onClose} title={swapTargetName ? `Drop your card to swap with ${swapTargetName}` : "Drop your card"}>
       <form onSubmit={submit} className="space-y-4">
+        <div className="magic-box rounded-2xl border border-accent/40 bg-accent/5 p-3">
+          <p className="mb-2 text-sm font-semibold">Paste one link. We fill in the rest.</p>
+          <div className="flex gap-2">
+            <input
+              autoFocus
+              inputMode="url"
+              autoCapitalize="none"
+              className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 text-base outline-none placeholder:text-zinc-600 focus:border-accent/60"
+              placeholder="LinkedIn, GitHub, Instagram or your site"
+              value={magic}
+              onChange={(e) => {
+                setMagic(e.target.value);
+                setMagicState("idle");
+              }}
+              onPaste={(e) => {
+                const t = e.clipboardData.getData("text");
+                setTimeout(() => autofill(t), 0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  autofill(magic);
+                }
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => autofill(magic)}
+              className="h-12 shrink-0 rounded-xl bg-accent px-4 font-semibold text-[#2b1200] active:scale-[0.97]"
+            >
+              {magicState === "busy" ? "Filling\u2026" : "Fill"}
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            {magicState === "done"
+              ? "Filled in. Check it below and fix anything."
+              : magicState === "fail"
+                ? "Couldn't read that page. Type your name below."
+                : "It also becomes your first link card. Or skip it and type below."}
+          </p>
+        </div>
+
         <div className="flex items-center gap-3">
           <label className="relative grid h-16 w-16 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-2xl border border-dashed border-white/20 text-muted hover:border-accent/60">
-            {preview ? (
+            {preview || remoteAvatar ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="" className="h-full w-full object-cover" />
+              <img src={preview ?? remoteAvatar ?? ""} alt="" className="h-full w-full object-cover" />
             ) : (
               <Camera size={20} />
             )}
             <input type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </label>
-          <input autoFocus required maxLength={40} className={input} placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} />
+          <input required maxLength={40} className={input} placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
