@@ -63,7 +63,7 @@ function LinkTile({ l, i }: { l: LinkCard; i: number }) {
       href={l.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="anim-in group relative flex aspect-[4/5] flex-col overflow-hidden rounded-2xl p-3 shadow-lg transition-transform active:scale-[0.97] sm:hover:-translate-y-1"
+      className="anim-in group relative flex min-h-[230px] flex-col overflow-hidden rounded-2xl p-3 shadow-lg transition-transform active:scale-[0.97] sm:hover:-translate-y-1"
       style={{ background: look.bg, color: look.ink, animationDelay: `${i * 60}ms`, rotate: `${((i % 3) - 1) * 1.5}deg` }}
     >
       {l.image && !social && (
@@ -89,6 +89,12 @@ function LinkTile({ l, i }: { l: LinkCard; i: number }) {
           <div className="mt-1 truncate text-xs opacity-80">{hostOf(l.url)}</div>
         </div>
       )}
+      <span
+        className="relative mt-3 flex h-10 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold"
+        style={{ background: "#fff", color: "#111" }}
+      >
+        {social ? `Open ${look.label}` : l.kind === "youtube" ? "Watch" : "Visit site"} <ArrowUpRight size={15} />
+      </span>
     </a>
   );
 }

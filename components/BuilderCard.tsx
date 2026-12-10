@@ -197,63 +197,61 @@ export default function BuilderCard({ card, roomName, isMine, swapped, onSwap, b
             {/* BACK */}
             <div className={`${face} card-back`}>
               <div className="flex items-center justify-between">
-                <p className="font-semibold">{card.name}</p>
-                <span className="text-xs text-muted">tap to flip back</span>
+                <p className="truncate text-lg font-semibold">{card.name}</p>
+                <span className="shrink-0 text-xs text-muted">tap to flip</span>
               </div>
-              <div className="mt-4 flex gap-4">
-                <div className="rounded-xl bg-white p-2">
-                  <QRCodeSVG value={url} size={big ? 120 : 96} level="M" />
-                </div>
-                <div className="min-w-0 flex-1 space-y-2 text-sm">
-                  {card.looking_for && (
-                    <div>
-                      <p className="font-mono text-[11px] uppercase tracking-wider text-muted">Looking for</p>
-                      <p className="mt-1 inline-block rounded-full bg-accent/10 px-2.5 py-1 text-[13px] font-medium text-accent">
-                        {card.looking_for}
-                      </p>
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {card.x_handle && (
-                      <a onClick={stop} target="_blank" rel="noreferrer" href={`https://x.com/${card.x_handle}`} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-xs hover:bg-white/5">
-                        X @{card.x_handle}
-                      </a>
-                    )}
-                    {card.github && (
-                      <a onClick={stop} target="_blank" rel="noreferrer" href={`https://github.com/${card.github}`} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-xs hover:bg-white/5">
-                        GitHub
-                      </a>
-                    )}
-                    {card.linkedin && (
-                      <a onClick={stop} target="_blank" rel="noreferrer" href={`https://www.linkedin.com/in/${card.linkedin}`} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-xs hover:bg-white/5">
-                        LinkedIn
-                      </a>
-                    )}
+              {card.looking_for && (
+                <p className="mt-1 text-sm text-muted">
+                  Looking for <span className="font-medium text-accent">{card.looking_for}</span>
+                </p>
+              )}
+
+              {isMine ? (
+                <div className="mt-4 flex flex-1 flex-col items-center justify-center gap-3">
+                  <div className="rounded-2xl bg-white p-3">
+                    <QRCodeSVG value={url} size={big ? 180 : 150} level="M" />
                   </div>
+                  <p className="text-sm text-muted">Let them scan this</p>
                 </div>
-              </div>
-              <div className="mt-auto space-y-2 pt-4">
-                {card.project_url && (
-                  <a
-                    onClick={stop}
-                    href={card.project_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex h-12 items-center justify-center gap-2 rounded-xl border border-white/15 text-sm font-medium hover:bg-white/5"
-                  >
-                    Open project <ExternalLink size={15} />
-                  </a>
-                )}
-                <button
-                  onClick={(e) => {
-                    stop(e);
-                    downloadVcf(card, roomName);
-                  }}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-black active:scale-[0.98]"
-                >
-                  <Download size={16} /> Save contact (.vcf)
-                </button>
-              </div>
+              ) : (
+                <div className="mt-4 flex-1 space-y-2">
+                  {[
+                    card.linkedin && { k: "LinkedIn", sub: "Connect", href: `https://www.linkedin.com/in/${card.linkedin}`, bg: "#0A66C2" },
+                    card.github && { k: "GitHub", sub: `@${card.github}`, href: `https://github.com/${card.github}`, bg: "#24292f" },
+                    card.x_handle && { k: "X", sub: `@${card.x_handle}`, href: `https://x.com/${card.x_handle}`, bg: "#000" },
+                    card.project_url && { k: "Project", sub: card.project_url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 28), href: card.project_url, bg: "#2b1200" },
+                  ]
+                    .filter(Boolean)
+                    .map((l) => {
+                      const x = l as { k: string; sub: string; href: string; bg: string };
+                      return (
+                        <a
+                          key={x.k}
+                          onClick={stop}
+                          href={x.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex h-14 items-center gap-3 rounded-2xl border border-white/10 px-4 transition active:scale-[0.98]"
+                          style={{ background: x.bg }}
+                        >
+                          <span className="font-semibold text-white">{x.k}</span>
+                          <span className="truncate text-sm text-white/70">{x.sub}</span>
+                          <ExternalLink size={16} className="ml-auto shrink-0 text-white/80" />
+                        </a>
+                      );
+                    })}
+                </div>
+              )}
+
+              <button
+                onClick={(e) => {
+                  stop(e);
+                  downloadVcf(card, roomName);
+                }}
+                className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white text-[15px] font-semibold text-black active:scale-[0.98]"
+              >
+                <Download size={18} /> Save to contacts
+              </button>
             </div>
           </div>
         </div>
