@@ -6,6 +6,7 @@ import BuilderCard, { Avatar } from "./BuilderCard";
 import PeopleDeck from "./PeopleDeck";
 import { StudioHost } from "./Studio";
 import CardStack from "./CardStack";
+import HandleChips from "./HandleChips";
 import { CardCreator, InboxSheet, QrSheet, SpaceSwitcher, WalletSheet } from "./Sheets";
 import {
   type Card,
@@ -325,20 +326,27 @@ export default function RoomClient({ slug }: { slug: string }) {
             className="hero-paste mb-6 rounded-3xl border border-accent/40 p-4 sm:p-5"
           >
             <p className="text-lg font-semibold sm:text-xl">Get your card in 5 seconds</p>
-            <p className="mt-0.5 text-sm text-muted">Paste your LinkedIn, GitHub, Instagram or site. We fill in the rest.</p>
+            <p className="mt-0.5 text-sm text-muted">Type your @handle or paste any link. We fill in the rest.</p>
             <div className="mt-3 flex gap-2">
               <input
                 value={heroLink}
                 onChange={(e) => setHeroLink(e.target.value)}
                 inputMode="url"
                 autoCapitalize="none"
-                placeholder="linkedin.com/in/you"
+                placeholder="@yourhandle or a link"
                 className="h-14 min-w-0 flex-1 rounded-2xl border border-line bg-bg px-4 text-base outline-none focus:border-accent"
               />
               <button className="h-14 shrink-0 rounded-2xl bg-accent px-5 text-base font-semibold text-[#2b1200] active:scale-[0.97]">
                 Make my card
               </button>
             </div>
+            <HandleChips
+              value={heroLink}
+              onPick={(u) => {
+                setStartLink(u);
+                setCreatorOpen(true);
+              }}
+            />
           </form>
         )}
 

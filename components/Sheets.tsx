@@ -6,6 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Camera, Copy, Download, Plus, Search, Share2, X } from "lucide-react";
 import BuilderCard, { Avatar } from "./BuilderCard";
 import { linkKind } from "./LinkCards";
+import HandleChips from "./HandleChips";
 import {
   ARCHETYPES,
   LOOKING_FOR,
@@ -193,7 +194,7 @@ export function CardCreator({
               inputMode="url"
               autoCapitalize="none"
               className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 text-base outline-none placeholder:text-zinc-600 focus:border-accent/60"
-              placeholder={parentId ? "Project site or GitHub repo" : "LinkedIn, GitHub, Instagram or your site"}
+              placeholder={parentId ? "Project site or GitHub repo" : "@yourhandle or any link"}
               value={magic}
               onChange={(e) => {
                 setMagic(e.target.value);
@@ -218,6 +219,13 @@ export function CardCreator({
               {magicState === "busy" ? "Filling\u2026" : "Fill"}
             </button>
           </div>
+          <HandleChips
+            value={magic}
+            onPick={(u) => {
+              setMagic(u);
+              autofill(u);
+            }}
+          />
           <p className="mt-2 text-xs text-muted">
             {magicState === "done"
               ? "Filled in. Check it below and fix anything."

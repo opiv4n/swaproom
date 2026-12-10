@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, Check, Plus, Sparkles } from "lucide-react";
 import BuilderCard from "./BuilderCard";
+import HandleChips from "./HandleChips";
 import { LinkSlide, STYLES, STYLE_NAME, slidesFor } from "./CardStack";
 import { LOOKS, linkKind, type LinkCard } from "./LinkCards";
 import { VIBES, normalizeUrl, shrinkImage, supabase, uid, type Card, type Vibe } from "@/lib/swaproom";
@@ -78,9 +79,9 @@ export default function Studio({
     else setErr("Photo didn't upload. Try a smaller one.");
     setBusy(false);
   }
-  async function addLink(e: React.FormEvent) {
-    e.preventDefault();
-    const u = normalizeUrl(url.trim());
+  async function addLink(e: React.FormEvent | null, direct?: string) {
+    e?.preventDefault();
+    const u = normalizeUrl((direct ?? url).trim());
     if (!u || !u.includes(".")) return setErr("Paste a link, like instagram.com/you");
     setBusy(true);
     setErr(null);
@@ -246,13 +247,14 @@ export default function Studio({
                   inputMode="url"
                   autoCapitalize="none"
                   autoFocus
-                  placeholder="instagram.com/you"
+                  placeholder="@yourhandle or any link"
                   className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-bg px-3 text-base outline-none focus:border-accent"
                 />
                 <button disabled={busy} className="h-12 shrink-0 rounded-xl bg-accent px-4 font-semibold text-[#2b1200]">
                   {busy ? "…" : "Add"}
                 </button>
               </div>
+              <HandleChips value={url} onPick={(u) => addLink(null, u)} />
             </form>
           )}
           {err && <p className="mt-3 text-sm text-red-400">{err}</p>}
