@@ -3,15 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Globe, Palette, Rocket } from "lucide-react";
 import BuilderCard from "./BuilderCard";
+import Studio from "./Studio";
 import { LOOKS, handleOf, hostOf, linkKind, type LinkCard } from "./LinkCards";
 import { supabase, type Card } from "@/lib/swaproom";
 
-const STYLES = ["brand", "techie", "pixel", "creative", "pink", "anime", "cartoon"] as const;
-const STYLE_NAME: Record<string, string> = { brand: "Brand", techie: "Techie", pixel: "Pixel", creative: "Creative", pink: "Soft pink", anime: "Anime", cartoon: "Cartoon" };
+export const STYLES = ["brand", "techie", "pixel", "creative", "pink", "anime", "cartoon"] as const;
+export const STYLE_NAME: Record<string, string> = { brand: "Brand", techie: "Techie", pixel: "Pixel", creative: "Creative", pink: "Soft pink", anime: "Anime", cartoon: "Cartoon" };
 
-type Slide = { key: string; kind: string; url: string; title?: string | null; image?: string | null };
+export type Slide = { key: string; kind: string; url: string; title?: string | null; image?: string | null };
 
-function slidesFor(card: Card, links: LinkCard[]): Slide[] {
+export function slidesFor(card: Card, links: LinkCard[]): Slide[] {
   const out: Slide[] = [];
   const seen = new Set<string>();
   const add = (s: Slide) => {
@@ -30,7 +31,7 @@ function slidesFor(card: Card, links: LinkCard[]): Slide[] {
   return out;
 }
 
-function LinkSlide({ s, name, style, onStyle }: { s: Slide; name: string; style: string; onStyle?: () => void }) {
+export function LinkSlide({ s, name, style, onStyle }: { s: Slide; name: string; style: string; onStyle?: () => void }) {
   const look = LOOKS[s.kind] ?? LOOKS.web;
   const social = !["project", "web", "youtube"].includes(s.kind);
   const photo = s.image && !social;
@@ -104,6 +105,9 @@ export default function CardStack({
   delay?: number;
   vertical?: boolean;
 }) {
+  const [c, setC] = useState(card);
+  useEffect(() => setC(card), [card]);
+  const [studio, setStudio] = useState(false);
   const [links, setLinks] = useState<LinkCard[]>([]);
   const [styles, setStyles] = useState<Record<string, string>>(card.slide_styles ?? {});
   useEffect(() => setStyles(card.slide_styles ?? {}), [card.slide_styles]);
@@ -118,15 +122,21 @@ export default function CardStack({
   const rail = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    supabase
-      .from("link_cards")
-      .select("*")
-      .eq("card_id", card.id)
-      .order("created_at")
-      .then(({ data }: { data: unknown }) => setLinks((data as LinkCard[]) ?? []));
+    const load = () =>
+      supabase
+        .from("link_cards")
+        .select("*")
+        .eq("card_id", card.id)
+        .order("created_at")
+        .then(({ data }: { data: unknown }) => setLinks((data as LinkCard[]) ?? []));
+    load();
+    const on = (e: Event) => (e as CustomEvent).detail === card.id && load();
+    window.addEventListener("supaswap:links", on);
+    return () => window.removeEventListener("supaswap:links", on);
   }, [card.id]);
+  useEffect(() => setStyles(c.slide_styles ?? {}), [c.slide_styles]);
 
-  const slides = slidesFor(card, links);
+  const slides = slidesFor(c, links);
   const total = slides.length + 1;
 
   if (vertical)
@@ -150,7 +160,7 @@ export default function CardStack({
         className="stack-rail flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
       >
         <div className="w-full shrink-0 snap-center snap-always">
-          <BuilderCard card={card} roomName={roomName} isMine={isMine} swapped={swapped} onSwap={onSwap} big={big} delay={delay} />
+          <BuilderCard card={c} roomName={roomName} isMine={isMine} swapped={swapped} onSwap={onSwap} big={big} delay={delay} />
         </div>
         {slides.map((s) => (
           <div key={s.key} className="w-full shrink-0 snap-center snap-always px-[2px]">
@@ -170,6 +180,25 @@ export default function CardStack({
           ))}
           {i === 0 && <span className="ml-2 text-xs text-muted">swipe for {total - 1} more →</span>}
         </div>
+      )}
+      {isMine && (
+        <>
+          <button
+            onClick={() => setStudio(true)}
+            className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-accent/50 bg-accent/10 text-[15px] font-semibold text-accent active:scale-[0.98]"
+          >
+            <Palette size={17} /> Design my cards
+          </button>
+          <Studio
+            open={studio}
+            onClose={() => setStudio(false)}
+            card={c}
+            links={links}
+            roomName={roomName}
+            onCard={setC}
+            onLinks={setLinks}
+          />
+        </>
       )}
     </div>
   );

@@ -336,3 +336,9 @@ textarea {
 .stack-rail > * { scroll-snap-stop: always; }
 .deck { overscroll-behavior: contain; touch-action: pan-x pan-y; }
 @media (hover: none) { .card-tilt-inner { transform: none !important; } }
+
+/* studio: the card pops when you change it */
+.studio-pop { animation: studio-pop .35s cubic-bezier(.34,1.56,.64,1); }
+@keyframes studio-pop { from { transform: scale(.94); opacity: .6; } to { transform: none; opacity: 1; } }
+.studio-stage { background: radial-gradient(60% 50% at 50% 40%, rgb(255 138 31 / .12), transparent 70%); }
+@media (prefers-reduced-motion: reduce) { .studio-pop { animation: none; } }
