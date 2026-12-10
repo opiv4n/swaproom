@@ -33,6 +33,7 @@ export type Card = {
   looking_for: string | null;
   theme: Theme;
   vibe?: Vibe;
+  parent_id?: string | null;
   avatar_url: string | null;
   open_to_collab: boolean;
   swap_count: number;

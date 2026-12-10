@@ -36,7 +36,18 @@ export async function GET(req: Request) {
   const seg = u.pathname.split("/").filter(Boolean);
   const out: Out = { kind: "web", site: u.toString() };
   try {
-    if (host.endsWith("github.com") && seg[0]) {
+    if (host.endsWith("github.com") && seg[0] && seg[1]) {
+      out.kind = "github";
+      out.handle = seg[0];
+      const g = await fetch(`https://api.github.com/repos/${encodeURIComponent(seg[0])}/${encodeURIComponent(seg[1])}`, {
+        headers: { "user-agent": "SupaSwap" },
+        signal: AbortSignal.timeout(4000),
+      }).then((r) => (r.ok ? r.json() : null));
+      out.name = g?.name || seg[1];
+      out.avatar = g?.owner?.avatar_url;
+      out.bio = g?.description ?? undefined;
+      out.site = g?.homepage || u.toString();
+    } else if (host.endsWith("github.com") && seg[0]) {
       out.kind = "github";
       out.handle = seg[0];
       const g = await fetch(`https://api.github.com/users/${encodeURIComponent(seg[0])}`, {

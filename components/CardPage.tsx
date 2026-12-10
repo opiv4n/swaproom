@@ -26,6 +26,9 @@ export default function CardPage({ id }: { id: string }) {
   const [creator, setCreator] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [url, setUrl] = useState("");
+  const [projects, setProjects] = useState<Card[]>([]);
+  const [owner, setOwner] = useState<Card | null>(null);
+  const [projOpen, setProjOpen] = useState(false);
 
   useEffect(() => {
     setUrl(window.location.href.split("?")[0]);
@@ -34,10 +37,17 @@ export default function CardPage({ id }: { id: string }) {
       if (!data) return setMissing(true);
       const c = data as Card;
       setCard(c);
+      if (c.parent_id) {
+        const { data: o } = await supabase.from("cards").select("*").eq("id", c.parent_id).maybeSingle();
+        setOwner((o as Card) ?? null);
+      } else {
+        const { data: ps } = await supabase.from("cards").select("*").eq("parent_id", c.id).order("created_at");
+        setProjects((ps as Card[]) ?? []);
+      }
       const { data: r } = await supabase.from("rooms").select("*").eq("slug", c.room_slug).maybeSingle();
       setRoom((r as Room) ?? { slug: c.room_slug, name: titleFromSlug(c.room_slug), location: null, created_at: "" });
       const me = getMyCardId(c.room_slug);
-      if (me === c.id) setState("mine");
+      if (me === c.id || (c.parent_id && me === c.parent_id)) setState("mine");
       else if (me) {
         const { data: s } = await supabase
           .from("swaps")
@@ -51,6 +61,9 @@ export default function CardPage({ id }: { id: string }) {
       .channel(`card:${id}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "cards", filter: `id=eq.${id}` }, (p) =>
         setCard((c) => (c ? { ...c, ...(p.new as Card) } : c)),
+      )
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "cards", filter: `parent_id=eq.${id}` }, (p) =>
+        setProjects((ps) => (ps.some((x) => x.id === (p.new as Card).id) ? ps : [...ps, p.new as Card])),
       )
       .subscribe();
     return () => {
@@ -103,6 +116,48 @@ export default function CardPage({ id }: { id: string }) {
             <BuilderCard card={card} roomName={room.name} big isMine={state === "mine"} swapped={state === "done"} onSwap={onSwap} />
           </div>
 
+          {owner && (
+            <a href={`/c/${owner.id}`} className="mt-4 flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
+              <span className="text-sm text-muted">A project by</span>
+              <span className="font-semibold">{owner.name}</span>
+              <span className="ml-auto text-sm text-accent">See all their cards →</span>
+            </a>
+          )}
+
+          {!card.parent_id && (projects.length > 0 || state === "mine") && (
+            <section className="mt-8">
+              <div className="mb-3 flex items-baseline justify-between">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted">
+                  Projects {projects.length > 0 && <span className="text-accent">· {projects.length}</span>}
+                </h2>
+                {state === "mine" && (
+                  <button onClick={() => setProjOpen(true)} className="text-sm font-semibold text-accent">
+                    + New project card
+                  </button>
+                )}
+              </div>
+              {projects.length > 0 ? (
+                <div className="project-rail -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:none]">
+                  {projects.map((p, i) => (
+                    <div key={p.id} className="w-[78%] shrink-0 snap-center sm:w-[300px]">
+                      <BuilderCard card={p} roomName={room.name} isMine={state === "mine"} swapped={state === "done"} onSwap={onSwap} delay={i * 70} />
+                      <a href={`/c/${p.id}`} className="mt-2 block text-center text-sm text-muted hover:text-white">Open project →</a>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <button
+                  onClick={() => setProjOpen(true)}
+                  className="flex w-full flex-col items-center gap-1 rounded-3xl border border-dashed border-white/20 py-8 text-center hover:border-accent/60"
+                >
+                  <span className="text-2xl">＋</span>
+                  <span className="font-semibold">Make a card for each project</span>
+                  <span className="text-sm text-muted">Paste the project link. Pick a different vibe for each.</span>
+                </button>
+              )}
+            </section>
+          )}
+
           <LinkCards cardId={card.id} isMine={state === "mine"} />
 
           <div className="mt-5 space-y-2">
@@ -143,6 +198,18 @@ export default function CardPage({ id }: { id: string }) {
             </div>
             {msg && <p className="pt-1 text-center text-sm text-accent">{msg}</p>}
           </div>
+
+          <CardCreator
+            open={projOpen}
+            onClose={() => setProjOpen(false)}
+            room={room}
+            parentId={card.id}
+            onCreated={(p) => {
+              setProjOpen(false);
+              setProjects((ps) => (ps.some((x) => x.id === p.id) ? ps : [...ps, p]));
+              burst();
+            }}
+          />
 
           <CardCreator
             open={creator}

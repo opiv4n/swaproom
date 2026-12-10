@@ -77,6 +77,7 @@ export function CardCreator({
   onCreated,
   swapTargetName,
   initialLink,
+  parentId,
 }: {
   open: boolean;
   onClose: () => void;
@@ -84,6 +85,7 @@ export function CardCreator({
   onCreated: (c: Card) => void;
   swapTargetName?: string | null;
   initialLink?: string;
+  parentId?: string;
 }) {
   const [name, setName] = useState("");
   const [archetype, setArchetype] = useState<Archetype>("builder");
@@ -159,6 +161,7 @@ export function CardCreator({
           looking_for: lookingFor,
           theme,
           vibe,
+          parent_id: parentId ?? null,
           avatar_url,
           open_to_collab: true,
         })
@@ -181,17 +184,17 @@ export function CardCreator({
     "h-12 w-full rounded-xl border border-line bg-surface px-3.5 text-base outline-none placeholder:text-zinc-600 focus:border-accent/60";
 
   return (
-    <Sheet open={open} onClose={onClose} title={swapTargetName ? `Drop your card to swap with ${swapTargetName}` : "Drop your card"}>
+    <Sheet open={open} onClose={onClose} title={parentId ? "New project card" : swapTargetName ? `Drop your card to swap with ${swapTargetName}` : "Drop your card"}>
       <form onSubmit={submit} className="space-y-4">
         <div className="magic-box rounded-2xl border border-accent/40 bg-accent/5 p-3">
-          <p className="mb-2 text-sm font-semibold">Paste one link. We fill in the rest.</p>
+          <p className="mb-2 text-sm font-semibold">{parentId ? "Paste the project link. We fill in the rest." : "Paste one link. We fill in the rest."}</p>
           <div className="flex gap-2">
             <input
               autoFocus
               inputMode="url"
               autoCapitalize="none"
               className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 text-base outline-none placeholder:text-zinc-600 focus:border-accent/60"
-              placeholder="LinkedIn, GitHub, Instagram or your site"
+              placeholder={parentId ? "Project site or GitHub repo" : "LinkedIn, GitHub, Instagram or your site"}
               value={magic}
               onChange={(e) => {
                 setMagic(e.target.value);
@@ -235,7 +238,7 @@ export function CardCreator({
             )}
             <input type="file" accept="image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </label>
-          <input required maxLength={40} className={input} placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} />
+          <input required maxLength={40} className={input} placeholder={parentId ? "Project name" : "Your name"} value={name} onChange={(e) => setName(e.target.value)} />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -253,7 +256,7 @@ export function CardCreator({
           ))}
         </div>
 
-        <input maxLength={90} className={input} placeholder="What are you building? (1 line)" value={building} onChange={(e) => setBuilding(e.target.value)} />
+        <input maxLength={90} className={input} placeholder={parentId ? "What it does (1 line)" : "What are you building? (1 line)"} value={building} onChange={(e) => setBuilding(e.target.value)} />
 
         <div>
           <p className="mb-2 text-xs text-muted">Looking for</p>
@@ -326,7 +329,7 @@ export function CardCreator({
           disabled={busy || !name.trim()}
           className="h-14 w-full rounded-2xl bg-accent text-base font-semibold text-[#2b1200] transition active:scale-[0.98] disabled:opacity-40"
         >
-          {busy ? "Minting…" : swapTargetName ? "Mint card & swap" : "Mint my card"}
+          {busy ? "Minting…" : parentId ? "Add project card" : swapTargetName ? "Mint card & swap" : "Mint my card"}
         </button>
         <p className="text-center text-xs text-muted">No sign-up. Your card lives in this space for everyone here.</p>
       </form>
@@ -402,7 +405,7 @@ export function SpaceSwitcher({ open, onClose, current }: { open: boolean; onClo
     (async () => {
       const [{ data: rs }, { data: cs }] = await Promise.all([
         supabase.from("rooms").select("*").order("created_at", { ascending: true }).limit(200),
-        supabase.from("cards").select("room_slug").limit(5000),
+        supabase.from("cards").select("room_slug").is("parent_id", null).limit(5000),
       ]);
       const counts: Record<string, number> = {};
       (cs ?? []).forEach((c: { room_slug: string }) => (counts[c.room_slug] = (counts[c.room_slug] ?? 0) + 1));

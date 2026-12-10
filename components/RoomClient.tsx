@@ -76,7 +76,7 @@ export default function RoomClient({ slug }: { slug: string }) {
         await supabase.from("rooms").insert(fresh);
       }
       const [{ data: cs }, { data: ss }] = await Promise.all([
-        supabase.from("cards").select("*").eq("room_slug", slug).order("created_at", { ascending: false }).limit(500),
+        supabase.from("cards").select("*").eq("room_slug", slug).is("parent_id", null).order("created_at", { ascending: false }).limit(500),
         supabase.from("swaps").select("*").eq("room_slug", slug).order("created_at", { ascending: false }).limit(1000),
       ]);
       setCards((cs ?? []) as Card[]);
@@ -92,6 +92,7 @@ export default function RoomClient({ slug }: { slug: string }) {
     ch.on("presence", { event: "sync" }, () => setOnline(Math.max(1, Object.keys(ch.presenceState()).length)))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "cards", filter: `room_slug=eq.${slug}` }, (p) => {
         const c = p.new as Card;
+        if (c.parent_id) return;
         setCards((cs) => (cs.some((x) => x.id === c.id) ? cs : [c, ...cs]));
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "cards", filter: `room_slug=eq.${slug}` }, (p) => {
