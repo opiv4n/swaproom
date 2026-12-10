@@ -197,3 +197,69 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Card vibes ---------- */
+.vibe-sticker {
+  position: absolute; right: 14px; bottom: 86px; z-index: 2;
+  rotate: -8deg; padding: 4px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 800; letter-spacing: .02em;
+  background: #fff; color: #111; box-shadow: 0 2px 0 #0003;
+  pointer-events: none;
+}
+/* light vibes: dark text everywhere inside */
+.card-face:is(.vibe-creative, .vibe-pink, .vibe-anime, .vibe-cartoon) { color: #18181b; }
+.card-face:is(.vibe-creative, .vibe-pink, .vibe-anime, .vibe-cartoon) :is(.text-muted, .text-zinc-100) { color: rgb(24 24 27 / .65); }
+.card-face:is(.vibe-creative, .vibe-pink, .vibe-anime, .vibe-cartoon) :is(.border-white\/10, .border-white\/15) { border-color: rgb(0 0 0 / .15); }
+.card-face:is(.vibe-creative, .vibe-pink, .vibe-anime, .vibe-cartoon) .bg-white\/5 { background: rgb(255 255 255 / .55); }
+
+.card-face.vibe-techie {
+  background: #04110a;
+  background-image: linear-gradient(rgb(11 255 122 / .08) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(11 255 122 / .08) 1px, transparent 1px);
+  background-size: 18px 18px;
+  color: #c8ffe0;
+}
+.vibe-techie h3, .vibe-techie p { font-family: var(--font-geist-mono); }
+.vibe-techie h3 { color: #0bff7a; text-shadow: 0 0 12px rgb(11 255 122 / .5); }
+.vibe-techie h3::before { content: "> "; opacity: .6; }
+.vibe-techie .vibe-sticker { background: #0bff7a; color: #04110a; font-family: var(--font-geist-mono); }
+
+.card-face.vibe-creative {
+  background: radial-gradient(circle at 85% 12%, #ff5a36 0 70px, transparent 71px),
+    radial-gradient(circle at 8% 92%, #2f6bff 0 46px, transparent 47px), #f4efe6;
+}
+.vibe-creative h3 { font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: 2.1rem; letter-spacing: -.01em; }
+.vibe-creative .vibe-sticker { background: #18181b; color: #f4efe6; }
+
+.card-face.vibe-pink {
+  background: radial-gradient(circle at 20% 15%, #fff7fb 0 10%, transparent 40%),
+    linear-gradient(160deg, #ffe1ef, #ffb3d4 60%, #ff8fc1);
+  color: #5a0f33;
+}
+.vibe-pink h3 { color: #b0125b; font-weight: 800; }
+.vibe-pink .vibe-sticker { background: #ff4f9a; color: #fff; }
+
+.card-face.vibe-pixel {
+  background: #1a1c2c;
+  background-image: repeating-linear-gradient(0deg, rgb(255 255 255 / .03) 0 2px, transparent 2px 4px);
+  border-radius: 4px !important;
+  box-shadow: inset 0 0 0 4px #ff004d, inset 0 0 0 8px #1a1c2c, inset 0 0 0 10px #29adff;
+}
+.vibe-pixel h3 { font-family: var(--font-pixel); font-size: 1rem; line-height: 1.5; color: #ffec27; text-shadow: 3px 3px 0 #ff004d; white-space: normal; }
+.vibe-pixel .rounded-xl, .vibe-pixel .rounded-full { border-radius: 2px !important; }
+.vibe-pixel .vibe-sticker { font-family: var(--font-pixel); font-size: 10px; border-radius: 0; background: #ffec27; box-shadow: 3px 3px 0 #ff004d; }
+
+.card-face.vibe-anime {
+  background: repeating-conic-gradient(from 0deg at 80% 20%, rgb(255 255 255 / .35) 0 4deg, transparent 4deg 14deg),
+    linear-gradient(170deg, #9fd3ff, #d9ecff 45%, #ffc2e2);
+}
+.vibe-anime h3 { font-weight: 900; color: #1b1f5e; -webkit-text-stroke: 1px #fff; paint-order: stroke fill; text-shadow: 2px 2px 0 #ff6fae; }
+.vibe-anime .vibe-sticker { background: #1b1f5e; color: #fff; }
+
+.card-face.vibe-cartoon {
+  background: radial-gradient(rgb(0 0 0 / .14) 1.2px, transparent 1.6px) 0 0 / 10px 10px, #ffde59;
+  box-shadow: inset 0 0 0 3px #111;
+}
+.vibe-cartoon h3 { font-family: var(--font-comic); font-weight: 400; font-size: 2.2rem; letter-spacing: .04em; color: #111; text-shadow: 2px 2px 0 #fff; }
+.vibe-cartoon button.bg-accent { box-shadow: 3px 3px 0 #111; border: 2px solid #111; }
+.vibe-cartoon .vibe-sticker { font-family: var(--font-comic); font-size: 16px; background: #ff3b3b; color: #fff; border: 2px solid #111; }

@@ -7,6 +7,16 @@ export const supabase = createClient(
 
 export type Archetype = "builder" | "founder" | "designer" | "ai";
 export type Theme = "emerald" | "cobalt" | "amber" | "obsidian";
+export type Vibe = "classic" | "techie" | "creative" | "pink" | "pixel" | "anime" | "cartoon";
+export const VIBES: Record<Vibe, { label: string; swatch: string }> = {
+  classic: { label: "Classic", swatch: "#111114" },
+  techie: { label: "Techie", swatch: "linear-gradient(135deg,#03140a,#0bff7a)" },
+  creative: { label: "Creative", swatch: "linear-gradient(135deg,#f4efe6,#ff5a36)" },
+  pink: { label: "Soft pink", swatch: "linear-gradient(135deg,#ffd6e8,#ff6fae)" },
+  pixel: { label: "Pixel", swatch: "linear-gradient(135deg,#1a1c2c,#ff004d)" },
+  anime: { label: "Anime", swatch: "linear-gradient(135deg,#9fd3ff,#ffc2e2)" },
+  cartoon: { label: "Cartoon", swatch: "linear-gradient(135deg,#ffde59,#111)" },
+};
 
 export type Room = { slug: string; name: string; location: string | null; created_at: string };
 
@@ -22,6 +32,7 @@ export type Card = {
   linkedin: string | null;
   looking_for: string | null;
   theme: Theme;
+  vibe?: Vibe;
   avatar_url: string | null;
   open_to_collab: boolean;
   swap_count: number;
@@ -115,13 +126,13 @@ export function vcard(card: Card, roomName: string, origin: string) {
     `FN:${esc(card.name)}`,
     `N:${esc(card.name.split(" ").slice(1).join(" "))};${esc(card.name.split(" ")[0])};;;`,
     `TITLE:${esc(ARCHETYPES[card.archetype].label)}`,
-    `NOTE:${esc(`Met at ${roomName} via SwapRoom.${card.building ? ` Building: ${card.building}.` : ""}${card.looking_for ? ` Looking for: ${card.looking_for}.` : ""}`)}`,
+    `NOTE:${esc(`Met at ${roomName} via SupaSwap.${card.building ? ` Building: ${card.building}.` : ""}${card.looking_for ? ` Looking for: ${card.looking_for}.` : ""}`)}`,
   ];
   if (card.project_url) lines.push(`URL:${card.project_url}`);
   if (card.github) lines.push(`URL;TYPE=GitHub:https://github.com/${card.github}`);
   if (card.x_handle) lines.push(`URL;TYPE=X:https://x.com/${card.x_handle}`);
   if (card.linkedin) lines.push(`URL;TYPE=LinkedIn:https://www.linkedin.com/in/${card.linkedin}`);
-  lines.push(`URL;TYPE=SwapRoom:${origin}/c/${card.id}`, "END:VCARD");
+  lines.push(`URL;TYPE=SupaSwap:${origin}/c/${card.id}`, "END:VCARD");
   return lines.join("\r\n");
 }
 

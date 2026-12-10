@@ -20,6 +20,8 @@ import {
   slugify,
   supabase,
   uid,
+  VIBES,
+  type Vibe,
 } from "@/lib/swaproom";
 
 export function Sheet({
@@ -88,6 +90,7 @@ export function CardCreator({
   const [socialKind, setSocialKind] = useState<"x" | "github" | "linkedin">("x");
   const [lookingFor, setLookingFor] = useState(LOOKING_FOR[2]);
   const [theme, setTheme] = useState<Theme>("emerald");
+  const [vibe, setVibe] = useState<Vibe>("classic");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -121,6 +124,7 @@ export function CardCreator({
           linkedin: socialKind === "linkedin" ? h : null,
           looking_for: lookingFor,
           theme,
+          vibe,
           avatar_url,
           open_to_collab: true,
         })
@@ -199,6 +203,23 @@ export function CardCreator({
             />
           ))}
           <span className="ml-2 text-sm text-muted">{THEMES[theme].label}</span>
+        </div>
+
+        <div>
+          <p className="mb-2 text-sm text-muted">Your vibe</p>
+          <div className="grid grid-cols-4 gap-2">
+            {(Object.keys(VIBES) as Vibe[]).map((k) => (
+              <button
+                type="button"
+                key={k}
+                onClick={() => setVibe(k)}
+                className={`flex flex-col items-center gap-1 rounded-xl border p-1.5 text-[11px] font-medium ${vibe === k ? "border-white bg-white/10" : "border-line"}`}
+              >
+                <span className="h-8 w-full rounded-lg" style={{ background: VIBES[k].swatch }} />
+                {VIBES[k].label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {more ? (

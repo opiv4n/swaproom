@@ -23,6 +23,15 @@ type Props = {
   delay?: number;
 };
 
+const VIBE_STICKER: Record<string, string> = {
+  techie: ">_ dev",
+  creative: "make stuff",
+  pink: "♡ soft",
+  pixel: "1UP",
+  anime: "✦ kawaii",
+  cartoon: "POW!",
+};
+
 export function Avatar({ card, size = 64 }: { card: Card; size?: number }) {
   const t = THEMES[card.theme];
   if (card.avatar_url) {
@@ -83,8 +92,8 @@ export default function BuilderCard({ card, roomName, isMine, swapped, onSwap, b
   }
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
-  const face =
-    "card-face grain relative overflow-hidden rounded-[20.5px] bg-[#111114] p-5 flex flex-col";
+  const vibe = card.vibe ?? "classic";
+  const face = `card-face grain vibe-${vibe} relative overflow-hidden rounded-[20.5px] bg-[#111114] p-5 flex flex-col`;
   const minH = big ? "min-h-[440px]" : "min-h-[360px]";
 
   return (
@@ -167,6 +176,7 @@ export default function BuilderCard({ card, roomName, isMine, swapped, onSwap, b
                   </button>
                 )}
               </div>
+              {vibe !== "classic" && <span className="vibe-sticker">{VIBE_STICKER[vibe]}</span>}
               <div className="glare" />
               {r === "gold" && <div className="foil" />}
             </div>

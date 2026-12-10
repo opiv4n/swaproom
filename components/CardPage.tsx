@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowLeft, ArrowLeftRight, Check, Download, Share2 } from "lucide-react";
 import BuilderCard from "./BuilderCard";
+import LinkCards from "./LinkCards";
 import { CardCreator } from "./Sheets";
 import {
   type Card,
@@ -102,6 +103,8 @@ export default function CardPage({ id }: { id: string }) {
             <BuilderCard card={card} roomName={room.name} big isMine={state === "mine"} swapped={state === "done"} onSwap={onSwap} />
           </div>
 
+          <LinkCards cardId={card.id} isMine={state === "mine"} />
+
           <div className="mt-5 space-y-2">
             {state === "mine" ? (
               <div className="flex flex-col items-center rounded-3xl bg-white p-4 text-black">
@@ -130,7 +133,7 @@ export default function CardPage({ id }: { id: string }) {
               </button>
               <button
                 onClick={async () => {
-                  const r = await shareLink(url, `${card.name} on SwapRoom`);
+                  const r = await shareLink(url, `${card.name} on SupaSwap`);
                   if (r === "copied") setMsg("Link copied");
                 }}
                 className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold"

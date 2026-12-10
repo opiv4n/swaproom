@@ -1,4 +1,4 @@
-# SwapRoom
+# SupaSwap
 
 Live holographic contact cards for in-person events. Open the link, drop a card in 10 seconds (no sign-up), see who's in the room live, and swap contacts in one tap.
 

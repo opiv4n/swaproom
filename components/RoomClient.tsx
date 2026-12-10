@@ -206,7 +206,7 @@ export default function RoomClient({ slug }: { slug: string }) {
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3">
           <a href={`/room/${slug}`} className="mr-1 flex items-center gap-2 font-semibold tracking-tight">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-[15px] font-bold text-[#2b1200]">⇄</span>
-            <span className="hidden sm:inline">SwapRoom</span>
+            <span className="hidden sm:inline">SupaSwap</span>
           </a>
           <button
             onClick={() => setSpacesOpen(true)}
@@ -236,7 +236,7 @@ export default function RoomClient({ slug }: { slug: string }) {
         <section className="pb-4 pt-6 sm:pt-10">
           <h1 className="max-w-2xl text-[28px] font-semibold leading-[1.1] tracking-tight sm:text-5xl">
             Everyone here, as a card.
-            <span className="text-muted"> Tap swap to trade contacts in one tap.</span>
+            <span className="text-muted"> Swap in one tap. At events, cafés, the library, anywhere people are.</span>
           </h1>
           <div className="mt-4 flex h-8 items-center">
             {tick ? (
