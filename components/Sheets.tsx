@@ -22,7 +22,7 @@ import {
   supabase,
   uid,
   VIBES,
-  type Vibe, shrinkImage } from "@/lib/swaproom";
+  type Vibe, shrinkImage, type Swap } from "@/lib/swaproom";
 
 export function Sheet({
   open,
@@ -607,6 +607,66 @@ export function WalletSheet({ open, onClose, cards, roomName }: { open: boolean;
             ))}
           </div>
         </>
+      )}
+    </Sheet>
+  );
+}
+
+/* ---------------- Inbox: cards people sent you ---------------- */
+function ago(t: string) {
+  const s = Math.max(1, Math.round((Date.now() - new Date(t).getTime()) / 1000));
+  return s < 60 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
+}
+export function InboxSheet({
+  open,
+  onClose,
+  items,
+  roomName,
+  onWave,
+}: {
+  open: boolean;
+  onClose: () => void;
+  items: { swap: Swap; card: Card }[];
+  roomName: string;
+  onWave: (s: Swap) => void;
+}) {
+  const [view, setView] = useState<Card | null>(null);
+  return (
+    <Sheet open={open} onClose={() => { setView(null); onClose(); }} title={view ? view.name : `Inbox (${items.length})`}>
+      {view ? (
+        <div>
+          <BuilderCard card={view} roomName={roomName} swapped />
+          <button onClick={() => setView(null)} className="mt-3 h-12 w-full rounded-xl border border-line text-sm">Back to inbox</button>
+        </div>
+      ) : items.length === 0 ? (
+        <p className="py-10 text-center text-muted">No cards yet. When someone sends you their card, it lands here.</p>
+      ) : (
+        <div className="space-y-2">
+          {items.map(({ swap, card }) => (
+            <div key={swap.id} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
+              <button onClick={() => setView(card)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                <Avatar card={card} size={44} />
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{card.name}</span>
+                  <span className="block truncate text-xs text-muted">sent you their card · {ago(swap.created_at)}</span>
+                </span>
+              </button>
+              {swap.waved_at ? (
+                <span className="shrink-0 text-xs text-muted">Waved 👋</span>
+              ) : (
+                <button
+                  onClick={() => onWave(swap)}
+                  className="h-10 shrink-0 rounded-xl bg-accent px-3 text-sm font-semibold text-[#2b1200] active:scale-95"
+                >
+                  👋 Wave back
+                </button>
+              )}
+              <button onClick={() => downloadVcf(card, roomName)} aria-label={`Save ${card.name} to contacts`} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line">
+                <Download size={16} />
+              </button>
+            </div>
+          ))}
+        </div>
       )}
     </Sheet>
   );

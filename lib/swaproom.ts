@@ -51,7 +51,7 @@ export type Card = {
   created_at: string;
 };
 
-export type Swap = { id: string; room_slug: string; from_card: string; to_card: string; created_at: string };
+export type Swap = { id: string; room_slug: string; from_card: string; to_card: string; created_at: string; waved_at?: string | null };
 
 export const ARCHETYPES: Record<Archetype, { label: string; icon: string }> = {
   builder: { label: "Builder", icon: "⚡" },

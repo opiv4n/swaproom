@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, LayoutGrid, Plus, QrCode, Wallet } from "lucide-react";
+import { ChevronDown, Inbox, LayoutGrid, Plus, QrCode, Wallet } from "lucide-react";
 import BuilderCard, { Avatar } from "./BuilderCard";
 import PeopleDeck from "./PeopleDeck";
 import { StudioHost } from "./Studio";
 import CardStack from "./CardStack";
-import { CardCreator, QrSheet, SpaceSwitcher, WalletSheet } from "./Sheets";
+import { CardCreator, InboxSheet, QrSheet, SpaceSwitcher, WalletSheet } from "./Sheets";
 import {
   type Card,
   type Room,
@@ -45,6 +45,13 @@ export default function RoomClient({ slug }: { slug: string }) {
   const [heroLink, setHeroLink] = useState("");
   const [deck, setDeck] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [seen, setSeen] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      setSeen(JSON.parse(localStorage.getItem(`supaswap:seen:${slug}`) ?? "[]"));
+    } catch {}
+  }, [slug]);
   const [startLink, setStartLink] = useState("");
   const [pendingSwap, setPendingSwap] = useState<Card | null>(null);
   const [qr, setQr] = useState<null | "room" | "me">(null);
@@ -110,8 +117,17 @@ export default function RoomClient({ slug }: { slug: string }) {
         const me = myIdRef.current;
         if (me && s.to_card === me) {
           const from = cardsRef.current.find((c) => c.id === s.from_card);
-          toast(`🤝 ${from?.name ?? "Someone"} swapped cards with you`);
+          toast(`📥 ${from?.name ?? "Someone"} sent you their card`);
           burst();
+        }
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "swaps", filter: `room_slug=eq.${slug}` }, (p) => {
+        const s = p.new as Swap;
+        setSwaps((ss) => ss.map((x) => (x.id === s.id ? { ...x, ...s } : x)));
+        const me = myIdRef.current;
+        if (me && s.from_card === me && s.waved_at) {
+          const to = cardsRef.current.find((c) => c.id === s.to_card);
+          toast(`👋 ${to?.name ?? "Someone"} waved back`);
         }
       })
       .subscribe(async (status) => {
@@ -135,6 +151,29 @@ export default function RoomClient({ slug }: { slug: string }) {
     return ids;
   }, [swaps, myId]);
   const walletCards = useMemo(() => [...walletIds].map((id) => byId.get(id)).filter(Boolean) as Card[], [walletIds, byId]);
+  const inbox = useMemo(
+    () =>
+      swaps
+        .filter((s) => myId && s.to_card === myId)
+        .map((s) => ({ swap: s, card: byId.get(s.from_card) }))
+        .filter((x): x is { swap: Swap; card: Card } => !!x.card),
+    [swaps, myId, byId],
+  );
+  const unread = inbox.filter((x) => !seen.includes(x.swap.id)).length;
+  function openInbox() {
+    setInboxOpen(true);
+    const ids = inbox.map((x) => x.swap.id);
+    setSeen(ids);
+    try {
+      localStorage.setItem(`supaswap:seen:${slug}`, JSON.stringify(ids));
+    } catch {}
+  }
+  async function wave(s: Swap) {
+    const at = new Date().toISOString();
+    setSwaps((ss) => ss.map((x) => (x.id === s.id ? { ...x, waved_at: at } : x)));
+    await supabase.from("swaps").update({ waved_at: at }).eq("id", s.id);
+    toast("👋 Waved back");
+  }
 
   const doSwap = useCallback(
     async (target: Card, me: string) => {
@@ -228,6 +267,20 @@ export default function RoomClient({ slug }: { slug: string }) {
             <span className="tabular-nums">{online}</span>
             <span className="hidden text-muted md:inline">here now</span>
           </span>
+          {myCard && (
+            <button
+              onClick={openInbox}
+              aria-label={`Inbox, ${unread} new`}
+              className="relative ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line hover:bg-white/5 sm:ml-0"
+            >
+              <Inbox size={17} />
+              {unread > 0 && (
+                <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-[#2b1200]">
+                  {unread}
+                </span>
+              )}
+            </button>
+          )}
           <div className="ml-auto hidden items-center gap-2 sm:flex">
             <button onClick={() => setWalletOpen(true)} className="flex h-10 items-center gap-2 rounded-full border border-line px-3.5 text-sm hover:bg-white/5">
               <Wallet size={16} /> My Wallet ({walletCards.length})
@@ -467,6 +520,7 @@ export default function RoomClient({ slug }: { slug: string }) {
         />
       )}
       <SpaceSwitcher open={spacesOpen} onClose={() => setSpacesOpen(false)} current={slug} />
+      <InboxSheet open={inboxOpen} onClose={() => setInboxOpen(false)} items={inbox} roomName={room.name} onWave={wave} />
       <WalletSheet open={walletOpen} onClose={() => setWalletOpen(false)} cards={walletCards} roomName={room.name} />
     </div>
   );

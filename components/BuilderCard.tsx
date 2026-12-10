@@ -185,7 +185,7 @@ export default function BuilderCard({ card, roomName, isMine, swapped, onSwap, b
                     }}
                     className="ml-auto inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-[15px] font-semibold text-[#2b1200] transition active:scale-[0.97] sm:flex-none"
                   >
-                    Swap Card <ArrowLeftRight size={17} />
+                    Send my card <ArrowLeftRight size={17} />
                   </button>
                 )}
               </div>

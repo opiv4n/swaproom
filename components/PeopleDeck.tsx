@@ -128,7 +128,7 @@ export default function PeopleDeck({
             className="pointer-events-auto flex h-16 items-center gap-2 rounded-full bg-accent px-8 text-lg font-semibold text-[#2b1200] shadow-[0_10px_40px_-8px_rgba(255,138,31,0.6)] transition active:scale-95"
           >
             {walletIds.has(cur.id) ? <Check size={22} /> : <ArrowLeftRight size={22} />}
-            {walletIds.has(cur.id) ? "Swapped · next" : `Swap with ${cur.name.split(" ")[0]}`}
+            {walletIds.has(cur.id) ? "Sent · next" : `Send my card to ${cur.name.split(" ")[0]}`}
           </button>
         </div>
       )}
