@@ -76,12 +76,14 @@ export function CardCreator({
   room,
   onCreated,
   swapTargetName,
+  initialLink,
 }: {
   open: boolean;
   onClose: () => void;
   room: Room;
   onCreated: (c: Card) => void;
   swapTargetName?: string | null;
+  initialLink?: string;
 }) {
   const [name, setName] = useState("");
   const [archetype, setArchetype] = useState<Archetype>("builder");
@@ -120,6 +122,13 @@ export function CardCreator({
       setMagicState("fail");
     }
   }
+  useEffect(() => {
+    if (open && initialLink) {
+      setMagic(initialLink);
+      autofill(initialLink);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialLink]);
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
 
   async function submit(e: React.FormEvent) {

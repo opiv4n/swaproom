@@ -39,6 +39,8 @@ export default function RoomClient({ slug }: { slug: string }) {
   const [origin, setOrigin] = useState("");
 
   const [creatorOpen, setCreatorOpen] = useState(false);
+  const [heroLink, setHeroLink] = useState("");
+  const [startLink, setStartLink] = useState("");
   const [pendingSwap, setPendingSwap] = useState<Card | null>(null);
   const [qr, setQr] = useState<null | "room" | "me">(null);
   const [spacesOpen, setSpacesOpen] = useState(false);
@@ -252,6 +254,35 @@ export default function RoomClient({ slug }: { slug: string }) {
           </div>
         </section>
 
+        {!myCard && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!heroLink.trim()) return setCreatorOpen(true);
+              setPendingSwap(null);
+              setStartLink(heroLink.trim());
+              setCreatorOpen(true);
+            }}
+            className="hero-paste mb-6 rounded-3xl border border-accent/40 p-4 sm:p-5"
+          >
+            <p className="text-lg font-semibold sm:text-xl">Get your card in 5 seconds</p>
+            <p className="mt-0.5 text-sm text-muted">Paste your LinkedIn, GitHub, Instagram or site. We fill in the rest.</p>
+            <div className="mt-3 flex gap-2">
+              <input
+                value={heroLink}
+                onChange={(e) => setHeroLink(e.target.value)}
+                inputMode="url"
+                autoCapitalize="none"
+                placeholder="linkedin.com/in/you"
+                className="h-14 min-w-0 flex-1 rounded-2xl border border-line bg-bg px-4 text-base outline-none focus:border-accent"
+              />
+              <button className="h-14 shrink-0 rounded-2xl bg-accent px-5 text-base font-semibold text-[#2b1200] active:scale-[0.97]">
+                Make my card
+              </button>
+            </div>
+          </form>
+        )}
+
         {/* filters */}
         <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {FILTERS.map((f) => (
@@ -359,9 +390,15 @@ export default function RoomClient({ slug }: { slug: string }) {
         onClose={() => {
           setCreatorOpen(false);
           setPendingSwap(null);
+          setStartLink("");
         }}
         room={room}
-        onCreated={onCreated}
+        onCreated={(c) => {
+          setStartLink("");
+          setHeroLink("");
+          onCreated(c);
+        }}
+        initialLink={startLink}
         swapTargetName={pendingSwap?.name.split(" ")[0] ?? null}
       />
       <QrSheet
