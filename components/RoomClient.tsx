@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, LayoutGrid, Plus, QrCode, Wallet } from "lucide-react";
 import BuilderCard, { Avatar } from "./BuilderCard";
 import PeopleDeck from "./PeopleDeck";
+import { StudioHost } from "./Studio";
 import CardStack from "./CardStack";
 import { CardCreator, QrSheet, SpaceSwitcher, WalletSheet } from "./Sheets";
 import {
@@ -43,6 +44,7 @@ export default function RoomClient({ slug }: { slug: string }) {
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [heroLink, setHeroLink] = useState("");
   const [deck, setDeck] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
   const [startLink, setStartLink] = useState("");
   const [pendingSwap, setPendingSwap] = useState<Card | null>(null);
   const [qr, setQr] = useState<null | "room" | "me">(null);
@@ -449,6 +451,19 @@ export default function RoomClient({ slug }: { slug: string }) {
           url={`${origin}/c/${myCard.id}`}
           title="My card"
           sub="Scan to swap cards with me"
+          onDesign={() => {
+            setQr(null);
+            setStudioOpen(true);
+          }}
+        />
+      )}
+      {myCard && (
+        <StudioHost
+          open={studioOpen}
+          onClose={() => setStudioOpen(false)}
+          card={myCard}
+          roomName={room.name}
+          onCard={(c) => setCards((cs) => cs.map((x) => (x.id === c.id ? { ...x, ...c } : x)))}
         />
       )}
       <SpaceSwitcher open={spacesOpen} onClose={() => setSpacesOpen(false)} current={slug} />

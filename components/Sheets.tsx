@@ -338,7 +338,7 @@ export function CardCreator({
 }
 
 /* ---------------- QR (white so phones scan in a dark room) ---------------- */
-export function QrSheet({ open, onClose, url, title, sub }: { open: boolean; onClose: () => void; url: string; title: string; sub?: string }) {
+export function QrSheet({ open, onClose, url, title, sub, onDesign }: { open: boolean; onClose: () => void; url: string; title: string; sub?: string; onDesign?: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   return (
     <Sheet open={open} onClose={onClose} title={title} light>
@@ -366,6 +366,15 @@ export function QrSheet({ open, onClose, url, title, sub }: { open: boolean; onC
           </button>
         </div>
         {msg && <p className="mt-2 text-sm text-emerald-700">{msg}</p>}
+        {onDesign && (
+          <button
+            onClick={onDesign}
+            className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold"
+            style={{ background: "#FF8A1F", color: "#2b1200" }}
+          >
+            🎨 Design my cards
+          </button>
+        )}
       </div>
     </Sheet>
   );

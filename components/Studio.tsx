@@ -244,3 +244,30 @@ export default function Studio({
     </div>
   );
 }
+
+/** Studio that loads its own link cards, for places outside the card stack. */
+export function StudioHost({
+  open,
+  onClose,
+  card,
+  roomName,
+  onCard,
+}: {
+  open: boolean;
+  onClose: () => void;
+  card: Card;
+  roomName: string;
+  onCard: (c: Card) => void;
+}) {
+  const [links, setLinks] = useState<LinkCard[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    supabase
+      .from("link_cards")
+      .select("*")
+      .eq("card_id", card.id)
+      .order("created_at")
+      .then(({ data }: { data: unknown }) => setLinks((data as LinkCard[]) ?? []));
+  }, [open, card.id]);
+  return <Studio open={open} onClose={onClose} card={card} links={links} roomName={roomName} onCard={onCard} onLinks={setLinks} />;
+}

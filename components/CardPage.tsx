@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowLeftRight, Check, Download, Share2 } from "lucide-react
 import BuilderCard from "./BuilderCard";
 import LinkCards from "./LinkCards";
 import { CardCreator } from "./Sheets";
+import { StudioHost } from "./Studio";
 import {
   type Card,
   type Room,
@@ -29,6 +30,7 @@ export default function CardPage({ id }: { id: string }) {
   const [projects, setProjects] = useState<Card[]>([]);
   const [owner, setOwner] = useState<Card | null>(null);
   const [projOpen, setProjOpen] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
 
   useEffect(() => {
     setUrl(window.location.href.split("?")[0]);
@@ -114,6 +116,23 @@ export default function CardPage({ id }: { id: string }) {
         <>
           <div className="mt-3">
             <BuilderCard card={card} roomName={room.name} big isMine={state === "mine"} swapped={state === "done"} onSwap={onSwap} />
+            {state === "mine" && (
+              <>
+                <button
+                  onClick={() => setStudioOpen(true)}
+                  className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-accent/50 bg-accent/10 text-[15px] font-semibold text-accent active:scale-[0.98]"
+                >
+                  🎨 Design my cards
+                </button>
+                <StudioHost
+                  open={studioOpen}
+                  onClose={() => setStudioOpen(false)}
+                  card={card}
+                  roomName={room.name}
+                  onCard={(c) => setCard(c)}
+                />
+              </>
+            )}
           </div>
 
           {owner && (
